@@ -1,8 +1,7 @@
 name: Deploy website to GitHub Pages
 
-# Builds the website from this repository on every push to main, rebuilds the
-# Cydia repo from the fresh website build, and deploys dist/web to GitHub Pages.
-# This no longer depends on an external Supabase storage bundle.
+# Builds the website from this repository on every push to main, builds the
+# Android APK and Cydia repository, and deploys dist/web to GitHub Pages.
 on:
   push:
     branches: [main]
@@ -42,16 +41,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android 34 platform and build tools
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM="$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -1)"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null
+          "$SDKM" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Android APK
         env:
           VERSION_NAME: 1.2.1
           VERSION_CODE: '4'
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: bash apps/android/build.sh
 
       - name: Build Cydia repository and app bundle
