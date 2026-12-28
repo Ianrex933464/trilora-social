@@ -397,6 +397,7 @@ async function bootstrapPayload(extra: Record<string, unknown> = {}): Promise<Se
       description: emptyLText(m.description),
       userId: String(m.userId),
       category: String(m.category ?? 'funny'),
+      subcategory: String(m.subcategory ?? ''),
       thumb: String(m.thumb ?? ''),
       fileUrl: String(m.fileUrl ?? ''),
       mimeType: String(m.mimeType ?? ''),
@@ -479,6 +480,12 @@ async function bootstrapPayload(extra: Record<string, unknown> = {}): Promise<Se
     groups,
     collections: [],
     notifications,
+    genres: Array.isArray(raw.genres) ? raw.genres : [],
+    categories: Array.isArray(raw.categories) ? raw.categories : [],
+    radioStations: Array.isArray(raw.radioStations) ? raw.radioStations : [],
+    playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
+    favorites: Array.isArray(raw.favorites) ? raw.favorites : [],
+    playlistSettings: Array.isArray(raw.playlistSettings) ? raw.playlistSettings : [],
     currentUserId: meId,
     locale: 'en',
     theme: 'light',
@@ -918,13 +925,121 @@ export async function apiRequest<T = SessionPayload>(path: string, options: Requ
       p_type: mediaType,
       p_title: String(input.title ?? ''),
       p_description: String(input.description ?? ''),
-      p_category: String(input.category ?? 'funny'),
+      p_category: String(input.category ?? 'other'),
+      p_subcategory: String(input.subcategory ?? ''),
       p_thumb: thumbUrl,
       p_file_url: fileUrl,
       p_mime_type: input.mimeType ? String(input.mimeType) : null,
       p_duration: Number(input.duration ?? 0),
     });
     return (await bootstrapPayload({ createdId: typeof createdId === 'string' ? createdId : undefined })) as unknown as T;
+  }
+
+  // Playlists (music, video and image collections)
+  if (method === 'POST' && clean === '/playlists') {
+    const kind = String(input.kind ?? 'music');
+    if (!['music', 'video', 'image'].includes(kind)) throw new ApiError(400, 'playlist.kind', 'Choose music, video or image.');
+    let cover = typeof input.coverUrl === 'string' ? input.coverUrl.trim() : '';
+    const session = await ensureSession();
+    if (!session) throw new ApiError(401, 'auth.required', 'Sign in to continue.');
+    if (typeof input.coverBase64 === 'string' && input.coverBase64) {
+      cover = await uploadToStorage(session.user.id, input.coverBase64, String(input.coverMime ?? 'image/jpeg'), 'playlist-cover');
+    }
+    const createdId = await rpc<string>('trilora_create_playlist', {
+      p_kind: kind, p_title: String(input.title ?? ''), p_description: String(input.description ?? ''),
+      p_visibility: String(input.visibility ?? 'private'), p_cover_url: cover,
+    });
+    return (await bootstrapPayload({ createdId: typeof createdId === 'string' ? createdId : undefined })) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 2 && method === 'PATCH') {
+    let cover: string | null = null;
+    if (typeof input.coverBase64 === 'string' && input.coverBase64) {
+      const session = await ensureSession();
+      if (!session) throw new ApiError(401, 'auth.required', 'Sign in to continue.');
+      cover = await uploadToStorage(session.user.id, input.coverBase64, String(input.coverMime ?? 'image/jpeg'), 'playlist-cover');
+    } else if (typeof input.coverUrl === 'string') {
+      cover = input.coverUrl;
+    }
+    await rpc('trilora_update_playlist', {
+      p_playlist_id: segments[1],
+      p_title: typeof input.title === 'string' ? input.title : null,
+      p_description: typeof input.description === 'string' ? input.description : null,
+      p_visibility: typeof input.visibility === 'string' ? input.visibility : null,
+      p_cover_url: cover,
+    });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 2 && method === 'DELETE') {
+    await rpc('trilora_delete_playlist', { p_playlist_id: segments[1] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 3 && segments[2] === 'items' && method === 'POST') {
+    await rpc('trilora_playlist_add_item', { p_playlist_id: segments[1], p_media_id: String(input.mediaId ?? '') });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 4 && segments[2] === 'items' && method === 'DELETE') {
+    await rpc('trilora_playlist_remove_item', { p_playlist_id: segments[1], p_media_id: segments[3] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 3 && segments[2] === 'reorder' && method === 'POST') {
+    await rpc('trilora_playlist_reorder', { p_playlist_id: segments[1], p_media_ids: Array.isArray(input.mediaIds) ? input.mediaIds.map(String) : [] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 3 && segments[2] === 'follow' && method === 'POST') {
+    await rpc('trilora_toggle_playlist_follow', { p_playlist_id: segments[1] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (segments[0] === 'playlists' && segments.length === 3 && segments[2] === 'settings' && method === 'POST') {
+    await rpc('trilora_set_playlist_settings', {
+      p_playlist_id: segments[1],
+      p_shuffle: typeof input.shuffle === 'boolean' ? input.shuffle : null,
+      p_pinned: typeof input.pinned === 'boolean' ? input.pinned : null,
+    });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'POST' && clean === '/favorites') {
+    await rpc('trilora_toggle_favorite', { p_entity_type: String(input.entityType ?? ''), p_entity_id: String(input.entityId ?? '') });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+
+  // Admin library management (genres and radio stations)
+  if (method === 'POST' && clean === '/admin/genres') {
+    await rpc('trilora_admin_save_genre', {
+      p_slug: String(input.slug ?? ''), p_name_en: String(input.nameEn ?? ''), p_name_ro: String(input.nameRo ?? ''),
+      p_desc_en: String(input.descriptionEn ?? ''), p_desc_ro: String(input.descriptionRo ?? ''),
+      p_group_key: String(input.groupKey ?? 'popular'), p_icon: String(input.icon ?? 'music'),
+      p_sort_order: Number(input.sortOrder ?? 0) || 0, p_active: input.active !== false,
+    });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'DELETE' && segments[0] === 'admin' && segments[1] === 'genres' && segments.length === 3) {
+    await rpc('trilora_admin_delete_genre', { p_slug: segments[2] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'POST' && clean === '/admin/stations') {
+    await rpc('trilora_admin_save_station', {
+      p_slug: String(input.slug ?? ''), p_name_en: String(input.nameEn ?? ''), p_name_ro: String(input.nameRo ?? ''),
+      p_genre_slug: typeof input.genreSlug === 'string' && input.genreSlug ? input.genreSlug : null,
+      p_desc_en: String(input.descriptionEn ?? ''), p_desc_ro: String(input.descriptionRo ?? ''),
+      p_artwork_url: String(input.artworkUrl ?? ''), p_sort_order: Number(input.sortOrder ?? 0) || 0, p_active: input.active !== false,
+    });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'DELETE' && segments[0] === 'admin' && segments[1] === 'stations' && segments.length === 3) {
+    await rpc('trilora_admin_delete_station', { p_slug: segments[2] });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'POST' && segments[0] === 'admin' && segments[1] === 'stations' && segments[3] === 'tracks' && segments.length === 4) {
+    await rpc('trilora_admin_add_radio_track', {
+      p_station_id: segments[2], p_title: String(input.title ?? ''), p_artist: String(input.artist ?? ''),
+      p_album: String(input.album ?? ''), p_artwork_url: String(input.artworkUrl ?? ''),
+      p_audio_url: String(input.audioUrl ?? ''), p_duration: Number(input.duration ?? 0) || 0,
+    });
+    return (await bootstrapPayload()) as unknown as T;
+  }
+  if (method === 'DELETE' && segments[0] === 'admin' && segments[1] === 'radio-tracks' && segments.length === 3) {
+    await rpc('trilora_admin_remove_radio_track', { p_track_id: segments[2] });
+    return (await bootstrapPayload()) as unknown as T;
   }
 
   // Admin

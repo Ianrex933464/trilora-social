@@ -9,6 +9,9 @@ import { MediaPage } from './pages/MediaPage';
 import { MembersPage, GroupsPage } from './pages/MembersGroupsPages';
 import { MessagesPage } from './pages/MessagesPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { RadioPage } from './pages/RadioPage';
+import { PlaylistDetailPage, PlaylistsPage } from './pages/PlaylistsPage';
+import { AdminLibraryPage } from './pages/AdminLibraryPage';
 import { SearchPage } from './pages/SearchPage';
 import { UploadPage } from './pages/UploadPage';
 import { useHashRoute } from './router';
@@ -41,6 +44,14 @@ function RoutedPage() {
       return <MessagesPage username={second} />;
     case 'media':
       return second ? <MediaPage id={second} /> : <NotFoundPage />;
+    case 'radio':
+      return segments.length === 1 ? <RadioPage /> : <NotFoundPage />;
+    case 'playlists':
+      return segments.length === 1 ? <PlaylistsPage /> : <NotFoundPage />;
+    case 'playlist':
+      return second ? <PlaylistDetailPage id={second} /> : <NotFoundPage />;
+    case 'admin':
+      return second === 'library' && segments.length === 2 ? <AdminLibraryPage /> : <NotFoundPage />;
     case 'profile':
       return second ? <ProfilePage username={second} /> : <NotFoundPage />;
     case 'search':

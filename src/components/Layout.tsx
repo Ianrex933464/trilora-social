@@ -40,6 +40,7 @@ export function Header({ pathname }: { pathname: string }) {
     state,
     currentUser,
     t,
+    L,
     locale,
     setLocale,
     theme,
@@ -189,6 +190,8 @@ export function Header({ pathname }: { pathname: string }) {
                 {t(`nav.${item.key}`)}
               </a>
             ))}
+            <a href="#/radio" className={`nav-tab ${isActive('/radio') ? 'active' : ''}`}>{L({ en: 'Radio', ro: 'Radio' })}</a>
+            <a href="#/playlists" className={`nav-tab ${isActive('/playlists') || isActive('/playlist') ? 'active' : ''}`}>{L({ en: 'Playlists', ro: 'Playlist-uri' })}</a>
           </nav>
 
           <div className="header-auth">

@@ -127,12 +127,13 @@ function loadMediaInfo(file: File, kind: 'video' | 'audio'): Promise<{ duration:
 }
 
 export function UploadPage() {
-  const { currentUser, locale, t, uploadMedia, openAuth, showToast } = useStore();
+  const { state, currentUser, locale, t, L, uploadMedia, openAuth, showToast } = useStore();
   const tx = (en: string, ro: string) => (locale === 'en' ? en : ro);
   const [type, setType] = useState<MediaType>('video');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('funny');
+  const [subcategory, setSubcategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [fileBase64, setFileBase64] = useState<string | null>(null);
   const [mimeType, setMimeType] = useState('');
@@ -145,7 +146,20 @@ export function UploadPage() {
   const [busy, setBusy] = useState(false);
   const [working, setWorking] = useState(false);
 
-  const categories = useMemo(() => TYPE_CATEGORIES[type], [type]);
+  const categoryOptions = useMemo(() => {
+    if (type === 'music') {
+      const genres = state.genres ?? [];
+      if (genres.length) return genres.map((genre) => ({ slug: genre.slug, label: L(genre.name) }));
+    } else {
+      const cats = (state.categories ?? []).filter((cat) => cat.kind === type);
+      if (cats.length) return cats.map((cat) => ({ slug: cat.slug, label: L(cat.name) }));
+    }
+    return TYPE_CATEGORIES[type].map((key) => ({ slug: key, label: t(`categories.${key}` as TKey) }));
+  }, [type, state.genres, state.categories, L, t]);
+  const subcategoryOptions = useMemo(() => {
+    if (type === 'music') return [];
+    return (state.categories ?? []).find((cat) => cat.kind === type && cat.slug === category)?.subcategories ?? [];
+  }, [type, category, state.categories]);
   const previewThumb = customThumb || autoThumb;
 
   if (!currentUser) {
@@ -182,7 +196,11 @@ export function UploadPage() {
 
   const changeType = (next: MediaType) => {
     setType(next);
-    setCategory(TYPE_CATEGORIES[next][0]);
+    const nextCats = next === 'music'
+      ? (state.genres ?? []).map((genre) => genre.slug)
+      : (state.categories ?? []).filter((cat) => cat.kind === next).map((cat) => cat.slug);
+    setCategory(nextCats[0] ?? TYPE_CATEGORIES[next][0]);
+    setSubcategory('');
     setError(null);
     resetFile();
   };
@@ -267,6 +285,7 @@ export function UploadPage() {
       title,
       description,
       category,
+      subcategory,
       thumb: type === 'image' ? '' : previewThumb || '',
       thumbBase64: type === 'image' ? undefined : customThumbBase64 || autoThumb || undefined,
       thumbMime: type === 'image' ? undefined : 'image/jpeg',
@@ -377,14 +396,25 @@ export function UploadPage() {
           <div className="form-row-2">
             <div className="form-field">
               <label htmlFor="upload-category">{t('upload.category')}</label>
-              <select id="upload-category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                {categories.map((key) => (
-                  <option value={key} key={key}>
-                    {t(`categories.${key}` as TKey)}
+              <select id="upload-category" value={category} onChange={(event) => { setCategory(event.target.value); setSubcategory(''); }}>
+                {categoryOptions.map((option) => (
+                  <option value={option.slug} key={option.slug}>
+                    {option.label}
                   </option>
                 ))}
               </select>
             </div>
+            {subcategoryOptions.length > 0 && (
+              <div className="form-field">
+                <label htmlFor="upload-subcategory">{tx('Subcategory (optional)', 'Subcategorie (opțional)')}</label>
+                <select id="upload-subcategory" value={subcategory} onChange={(event) => setSubcategory(event.target.value)}>
+                  <option value="">{tx('None', 'Niciuna')}</option>
+                  {subcategoryOptions.map((sub) => (
+                    <option value={sub.slug} key={sub.id}>{L(sub.name)}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             {type !== 'image' && (
               <div className="form-field upload-auto-thumb">
                 <label htmlFor="upload-thumb-file">{tx('Thumbnail (optional)', 'Miniatură (opțional)')}</label>

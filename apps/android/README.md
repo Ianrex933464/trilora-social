@@ -1,5 +1,12 @@
 # TRILORA for Android
 
+> **Expansion status (v1.3.0, 2026-12-28):** The shared Supabase backend now
+> provides 59 genres, 26 video / 24 image categories, 19 radio stations and
+> playlists. The current native APK (1.2.3) does **not** yet include radio,
+> playlist or new-category screens; it was not rebuilt for this release. Use the
+> hosted website in the phone browser for those features until an Android build
+> is implemented and tested. See [`docs/EXPANSION.md`](../../docs/EXPANSION.md).
+
 Native Java application for Android 4.0+ (minSdk 14, targetSdk 34). No WebView, no AndroidX, no
 Kotlin, no Gradle dependency. It talks directly to the TRILORA Supabase project: Auth, RPC
 (`app_state`, `trilora_*` actions), Storage and the `app_releases` catalog.

@@ -35,6 +35,7 @@ export interface UploadInput {
   title: string;
   description: string;
   category: string;
+  subcategory?: string;
   thumb: string;
   thumbBase64?: string;
   thumbMime?: string;
@@ -80,6 +81,8 @@ interface StoreValue {
   sendMessage: (toUsername: string, text: string) => boolean;
   markConversationRead: (otherUsername: string) => void;
   uploadMedia: (input: UploadInput) => Promise<string | null>;
+  runAction: (path: string, options?: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'HEAD'; body?: unknown }) => Promise<boolean>;
+  playPlaylist: (mediaIds: string[], shuffle?: boolean) => void;
   toggleGroup: (groupId: string) => void;
   search: (query: string) => SearchResult;
   setLocale: (locale: Locale) => void;
@@ -379,6 +382,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return false;
   }, [state.currentUserId, state.locale, openAuth, showToast]);
 
+  const runAction = useCallback(
+    async (path: string, options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'HEAD'; body?: unknown } = {}): Promise<boolean> => {
+      if (!requireAuth()) return false;
+      const payload = await runMutation(() => apiRequest(path, { method: options.method ?? 'POST', body: options.body }));
+      return Boolean(payload);
+    },
+    [requireAuth, runMutation],
+  );
+
   const login = useCallback(
     async (identifier: string, password: string): Promise<string | null> => {
       try {
@@ -557,6 +569,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             title: input.title.trim(),
             description: input.description.trim(),
             category: input.category,
+            subcategory: input.subcategory ?? '',
             thumb: input.thumb,
             ...(input.thumbBase64 ? { thumbBase64: input.thumbBase64, thumbMime: input.thumbMime } : {}),
             duration: input.type === 'image' ? 0 : input.duration,
@@ -779,6 +792,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state.media],
   );
 
+  const playPlaylist = useCallback(
+    (mediaIds: string[], shuffle = false) => {
+      const valid = mediaIds.filter((id) => state.media.some((entry) => entry.id === id && entry.type !== 'image'));
+      if (!valid.length) return;
+      const queue = shuffle ? [...valid].sort(() => Math.random() - 0.5) : valid;
+      setPlayer((prev) => ({ ...prev, queue, index: 0, playing: true, progress: 0, minimized: false }));
+    },
+    [state.media],
+  );
+
   const togglePlay = useCallback(() => {
     setPlayer((prev) => {
       if (!prev.queue.length) return prev;
@@ -926,6 +949,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sendMessage,
     markConversationRead,
     uploadMedia,
+    runAction,
+    playPlaylist,
     toggleGroup,
     search,
     setLocale,

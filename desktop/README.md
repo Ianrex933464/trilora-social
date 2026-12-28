@@ -1,5 +1,12 @@
 # TRILORA Desktop 2.0.0
 
+> **Expansion status (v1.3.0, 2026-12-28):** The shared backend and website now
+> include expanded genres/categories, radio and playlists. The Windows desktop
+> executables were **not** rebuilt with these screens for this release (no
+> Windows build/test environment here). Use the website in the desktop browser
+> until a tested desktop build is published. See
+> [`docs/EXPANSION.md`](../docs/EXPANSION.md).
+
 Two separate native Windows apps with the same real TRILORA backend, the same pages, the
 same actions and the same classic 2009 browser-style interface. No Electron, no WebView2,
 no browser engine.

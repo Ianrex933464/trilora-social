@@ -47,7 +47,8 @@ export type IconName =
   | 'info'
   | 'edit'
   | 'settings'
-  | 'youtube';
+  | 'youtube'
+  | 'shuffle';
 
 const icons: Record<IconName, ReactNode> = {
   play: <path d="M7 4.5v15l13-7.5-13-7.5z" fill="currentColor" />,
@@ -249,6 +250,14 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <rect x="2.5" y="5.5" width="19" height="13" rx="3.4" />
       <path d="M10 9.1 15.2 12 10 14.9V9.1z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  shuffle: (
+    <>
+      <path d="M3 7h3.5c4 0 7 10 11 10H21" />
+      <path d="m18 14 3 3-3 3" />
+      <path d="M3 17h3.5c1.5 0 2.8-1.4 4-3.2M14.5 10.2C15.7 8.4 17 7 18.5 7H21" />
+      <path d="m18 4 3 3-3 3" />
     </>
   ),
 };

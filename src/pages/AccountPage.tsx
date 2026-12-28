@@ -931,6 +931,7 @@ function AdminPanel({ tx }: { tx: (en: string, ro: string) => string }) {
           <h2>{tx('Administration', 'Administrare')}</h2>
           <p>{tx('Server statistics and account moderation. Only administrators can open this panel.', 'Statistici ale serverului și moderarea conturilor. Doar administratorii pot deschide acest panou.')}</p>
         </div>
+        <a className="btn btn-small btn-pink" href="#/admin/library"><Icon name="music" size={12} /> {tx('Genres & radio', 'Genuri & radio')}</a>
         <button type="button" className="btn btn-small btn-ghost account-recover-toggle" onClick={() => void load()}>
           <Icon name="list" size={12} /> {tx('Refresh', 'Reîncarcă')}
         </button>

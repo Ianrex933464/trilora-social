@@ -41,6 +41,7 @@ export function MediaPage({ id }: { id: string }) {
     seek,
     openAuth,
     showToast,
+    runAction,
   } = useStore();
   const [commentText, setCommentText] = useState('');
 
@@ -80,6 +81,12 @@ export function MediaPage({ id }: { id: string }) {
   const inQuicklist = player.queue.includes(item.id);
   const isSelf = currentUser?.id === author.id;
   const isFollowing = Boolean(currentUser?.following.includes(author.id));
+  const tx = (en: string, ro: string) => (state.locale === 'en' ? en : ro);
+  const genreEntry = item.type === 'music' ? (state.genres ?? []).find((entry) => entry.slug === item.category) : null;
+  const categoryEntry = item.type !== 'music' ? (state.categories ?? []).find((entry) => entry.kind === item.type && entry.slug === item.category) : null;
+  const categoryName = genreEntry ? L(genreEntry.name) : categoryEntry ? L(categoryEntry.name) : t(`categories.${item.category}` as TKey);
+  const isFavorite = Boolean(currentUser && (state.favorites ?? []).some((fav) => fav.entityType === 'media' && fav.entityId === item.id));
+  const myPlaylists = (state.playlists ?? []).filter((playlist) => currentUser && playlist.userId === currentUser.id && playlist.kind === item.type);
   const comments = state.comments
     .filter((comment) => comment.mediaId === item.id)
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
@@ -205,7 +212,7 @@ export function MediaPage({ id }: { id: string }) {
               </div>
               <div className="music-main">
                 <span className="music-kicker">
-                  <Icon name="music" size={12} /> {t('media.album')} · {t(`categories.${item.category}` as TKey)}
+                  <Icon name="music" size={12} /> {t('media.album')} · {categoryName}
                 </span>
                 <h1 className="music-title">{title}</h1>
                 <a className="music-author" href={`#/profile/${author.username}`}>
@@ -275,7 +282,7 @@ export function MediaPage({ id }: { id: string }) {
                 </span>
               </div>
               <p className="image-caption">
-                <Icon name="camera" size={12} /> {t('media.imageLabel')} · {t(`categories.${item.category}` as TKey)}
+                <Icon name="camera" size={12} /> {t('media.imageLabel')} · {categoryName}
               </p>
             </div>
           )}
@@ -332,6 +339,33 @@ export function MediaPage({ id }: { id: string }) {
                 {inQuicklist ? t('media.inQuicklist') : t('media.addQuicklist')}
               </button>
             )}
+            <button
+              type="button"
+              className={`btn btn-ghost ${isFavorite ? 'active-ghost' : ''}`}
+              onClick={() => { if (!currentUser) { openAuth('login'); return; } void runAction('/favorites', { method: 'POST', body: { entityType: 'media', entityId: item.id } }); }}
+              aria-pressed={isFavorite}
+              title={tx('Save to favorites', 'Salvează la favorite')}
+            >
+              <Icon name="star" size={13} filled={isFavorite} /> {isFavorite ? tx('Favorited', 'Favorit') : tx('Favorite', 'Favorit')}
+            </button>
+            {currentUser ? (
+              <select
+                className="playlist-add-select"
+                aria-label={tx('Add to playlist', 'Adaugă în playlist')}
+                value=""
+                onChange={(event) => {
+                  const playlistId = event.target.value;
+                  event.target.value = '';
+                  if (playlistId) void runAction(`/playlists/${playlistId}/items`, { method: 'POST', body: { mediaId: item.id } });
+                }}
+              >
+                <option value="">+ {tx('Add to playlist', 'Adaugă în playlist')}</option>
+                {myPlaylists.map((playlist) => <option key={playlist.id} value={playlist.id}>{playlist.title}</option>)}
+              </select>
+            ) : (
+              <button type="button" className="btn btn-ghost" onClick={() => openAuth('login')}><Icon name="list" size={13} /> {tx('Add to playlist', 'Adaugă în playlist')}</button>
+            )}
+            <a className="btn btn-ghost" href={`#/playlists?add=${item.id}`}><Icon name="plus" size={13} /> {tx('New playlist', 'Playlist nou')}</a>
             <button type="button" className="btn btn-ghost" onClick={copyLink}>
               <Icon name="share" size={13} /> {t('media.share')}
             </button>

@@ -1,5 +1,11 @@
 # TRILORA — Samsung Smart TV 2013 (Orsay / F-series)
 
+> **Expansion status (v1.3.0, 2026-12-28):** The shared backend now has genres,
+> categories, radio stations and playlists, but the Samsung TV widget has **not**
+> yet been rebuilt with remote-friendly radio/playlist screens. No TV build was
+> produced for this release. Use the website on another device for now; see
+> [`docs/EXPANSION.md`](../../docs/EXPANSION.md).
+
 A dedicated Samsung Smart TV application for 2013 televisions. It is separate
 from the TRILORA website, Android APK and iOS source.
 

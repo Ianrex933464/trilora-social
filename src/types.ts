@@ -47,6 +47,7 @@ export interface MediaItem {
   description: LText;
   userId: string;
   category: string;
+  subcategory?: string;
   thumb: string;
   fileUrl?: string;
   mimeType?: string;
@@ -112,6 +113,81 @@ export interface AppNotification {
   read: boolean;
 }
 
+export interface Genre {
+  id: string;
+  slug: string;
+  name: LText;
+  description: LText;
+  groupKey: string;
+  icon: string;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface MediaCategory {
+  id: string;
+  kind: 'video' | 'image';
+  slug: string;
+  name: LText;
+  description: LText;
+  icon: string;
+  groupKey: string;
+  sortOrder: number;
+  active: boolean;
+  subcategories: { id: string; slug: string; name: LText; sortOrder: number }[];
+}
+
+export interface RadioTrack {
+  id: string;
+  source: 'curated' | 'media' | string;
+  mediaId?: string | null;
+  title: string;
+  artist: string;
+  album: string;
+  artworkUrl: string;
+  audioUrl: string;
+  duration: number;
+}
+
+export interface RadioStation {
+  id: string;
+  slug: string;
+  name: LText;
+  description: LText;
+  genreSlug: string | null;
+  artworkUrl: string;
+  sortOrder: number;
+  active: boolean;
+  tracks: RadioTrack[];
+}
+
+export interface Playlist {
+  id: string;
+  userId: string;
+  kind: MediaType;
+  title: string;
+  description: string;
+  coverUrl: string;
+  visibility: 'public' | 'private';
+  createdAt: string;
+  updatedAt: string;
+  items: { mediaId: string; position: number }[];
+  followerCount: number;
+  isFollowing: boolean;
+}
+
+export interface FavoriteRef {
+  entityType: 'media' | 'playlist' | 'station' | 'genre';
+  entityId: string;
+}
+
+export interface PlaylistSetting {
+  playlistId: string;
+  shuffleEnabled: boolean;
+  pinned: boolean;
+  lastPlayedAt?: string | null;
+}
+
 export interface AppState {
   version: number;
   users: User[];
@@ -122,6 +198,12 @@ export interface AppState {
   groups: Group[];
   collections: Collection[];
   notifications: AppNotification[];
+  genres?: Genre[];
+  categories?: MediaCategory[];
+  radioStations?: RadioStation[];
+  playlists?: Playlist[];
+  favorites?: FavoriteRef[];
+  playlistSettings?: PlaylistSetting[];
   currentUserId: string | null;
   locale: Locale;
   theme: Theme;

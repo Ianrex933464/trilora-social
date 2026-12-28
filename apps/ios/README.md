@@ -1,5 +1,13 @@
 # TRILORA for iOS (source only, iOS 5+)
 
+> **Expansion status (v1.3.0, 2026-12-28):** Radio, playlists and the expanded
+> genre/category library are live on the shared backend and website only. The
+> native Objective-C source and the Cydia Web Clip package are not yet updated
+> with native radio/playlist screens. The Web Clip opens the hosted website, so
+> it receives the website features wherever the device WebKit supports them.
+> See [`docs/EXPANSION.md`](../../docs/EXPANSION.md) and
+> [`docs/IOS_PACKAGE_MANAGER_REPAIR.md`](../../docs/IOS_PACKAGE_MANAGER_REPAIR.md).
+
 Native Objective-C / UIKit source for the TRILORA iOS app, inspired by the Android reference
 screenshots because no iOS IPA was supplied. It is **not compiled, signed or tested** in this
 workspace: the build machine is Linux and has no macOS, Xcode or Apple signing identity. No IPA is

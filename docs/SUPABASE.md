@@ -72,6 +72,12 @@ Applied migrations (also stored in `supabase/migrations/`):
    grants, three official communities and one announcement.
 2. `20261223101000_storage_and_releases.sql` — `trilora-media` bucket and policies, `app_releases` rows.
 3. `20261223102000_api_rpc.sql` — `app_state()`, action RPCs and admin RPCs.
+4. `20261228100000_trilora_expansion_schema.sql` — genres, categories, radio, playlists, favorites and settings tables, helpers, RLS, indexes, `media.subcategory`, grants.
+5. `20261228101000_trilora_genres_seed.sql` — 59 music genres and 19 radio stations.
+6. `20261228102000_trilora_categories_seed.sql` — 26 video categories, 24 image categories and 100 subcategories.
+7. `20261228103000_trilora_playlist_rpc.sql` — playlist/follower/favorite/settings RPCs.
+8. `20261228104000_trilora_admin_library_rpc.sql` — administrator genre/station/track RPCs.
+9. `20261228105000_trilora_expansion_state.sql` — `trilora_library_state()`, merged `app_state()` and 9-argument `trilora_register_media`.
 
 Tables:
 
@@ -91,10 +97,31 @@ Tables:
 | `reports` | User reports | Reporter and admins only; admins review |
 | `announcements`, `faq`, `rules` | Platform content | Public read when published; admin write |
 | `app_releases` | Release catalog for DOWNLOADS | Public read; admin write |
+| `genres` | 59 music genres with bilingual name/description, group, icon, order, active | Public/anon read when active; admin write via RPC/RLS |
+| `media_categories`, `media_subcategories` | 26 video + 24 image categories and 100 subcategories | Public/anon read when active; admin write |
+| `radio_stations`, `radio_station_tracks` | 19 genre stations and optional curated licensed tracks | Public/anon read when active; admin write via RPC/RLS; no copied streams seeded |
+| `playlists` | Music playlists, video collections and image albums owned by one user | Public read when `visibility='public'`; owner (or admin) insert/update/delete; private rows visible only to owner/admin |
+| `playlist_items` | Ordered item references (kind must match media type; enforced by RPC/trigger) | Visible with the parent playlist's visibility; owner write only |
+| `playlist_followers` | User follows a public playlist | Public read for public playlists; own insert/delete |
+| `user_favorites` | Favorite media items or radio stations per user | Own rows only for write; anon select granted because `app_state()` exposes only `auth.uid()` rows (anonymous gets none) |
+| `user_playlist_settings` | Per-user shuffle/pin settings per playlist | Own rows only; anon select granted for the same reason |
 
 The `community_members` table backs the website/app `groups` list. `app_state()` returns the
 same JSON shape the TRILORA UI already used (`users`, `media`, `posts`, `comments`, `messages`,
-`groups`, `notifications`, `collections`).
+`groups`, `notifications`, `collections`), merged with the expansion arrays `genres`, `categories`, `radioStations`, `playlists`, `favorites` and `playlistSettings` from `trilora_library_state()`. The original body is kept as `app_state_core()`.
+
+Expansion RPCs (all `security definer`/RLS-checked; see migration files):
+`trilora_create_playlist`, `trilora_update_playlist`, `trilora_delete_playlist`,
+`trilora_playlist_add_item`, `trilora_playlist_remove_item`, `trilora_playlist_reorder`,
+`trilora_toggle_playlist_follow`, `trilora_toggle_favorite`, `trilora_set_playlist_settings`,
+`trilora_admin_save_genre`, `trilora_admin_delete_genre`, `trilora_admin_save_station`,
+`trilora_admin_delete_station`, `trilora_admin_add_radio_track`,
+`trilora_admin_remove_radio_track`.
+
+Live verification note: the migration initially produced
+`42501 permission denied for table user_favorites` for anonymous `app_state()`.
+Migration `20261228100000` now grants `select` on `user_favorites` and
+`user_playlist_settings` to `anon` (RLS still filters to the caller).
 
 ## 5. Storage
 

@@ -7,6 +7,20 @@
 # The icon opens the hosted TRILORA web app in full screen. The hosted URL is
 # used on purpose: iOS blocks Supabase API calls from file:// pages.
 # It does not contain a compiled binary: no iOS toolchain exists on this machine.
+#
+# Output (committed to the repository, copied to dist/web by Vite):
+#   public/repo/debs/com.trilora.webclip_1.2.0_iphoneos-arm.deb
+#   public/repo/Packages
+#   public/repo/Packages.gz
+#   public/repo/Release
+#   public/repo/CydiaIcon.png
+#   public/repo/index.html
+#   public/repo/app/trilora-app.tar.gz
+#
+# Run `npm run build` first so dist/web holds the latest website build.
+# Then run this script and `npm run build` again.
+#
+# Usage: ./build.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -17,16 +31,21 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 PKG="com.trilora.webclip"
-VERSION="1.2.0"
+VERSION="1.3.0"
 ARCH="iphoneos-arm"
 DEB_NAME="${PKG}_${VERSION}_${ARCH}.deb"
 CLIP_ID="A1B2C3D4E5F6478899AABBCCDDEEFF01"
 SITE_URL="https://ianrex933464.github.io/trilora-social/"
 REPO_URL="https://ianrex933464.github.io/trilora-social/repo/"
+APP_URL="${REPO_URL}app/trilora-app.tar.gz"
 ICON="$ROOT/../ios/Icons/Icon@2x.png"
 
-mkdir -p "$DEB_DIR" "$OUT/app"
+mkdir -p "$DEB_DIR" "$OUT/app" "$OUT/repair"
+cp -f "$ROOT/repair/trilora-pm-repair.sh" "$OUT/repair/trilora-pm-repair.sh"
+chmod 0755 "$OUT/repair/trilora-pm-repair.sh"
+echo "[cydia] Repair helper: $OUT/repair/trilora-pm-repair.sh"
 
+# --- App bundle that the tweak downloads ------------------------------------
 if [ -f "$REPO/dist/web/index.html" ]; then
   tar --exclude='./repo' --exclude='./cydia' --exclude='./downloads' \
     -czf "$OUT/app/trilora-app.tar.gz" -C "$REPO/dist/web" .
@@ -35,7 +54,9 @@ else
   echo "[cydia] dist/web is missing. Run npm run build first." >&2
   exit 1
 fi
+APP_SHA256=$(sha256sum "$OUT/app/trilora-app.tar.gz" | awk '{print $1}')
 
+# --- Web Clip data ----------------------------------------------------------
 CLIP="$WORK/data/var/mobile/Library/WebClips/${CLIP_ID}.webclip"
 mkdir -p "$CLIP"
 cp "$ICON" "$CLIP/icon.png"
@@ -73,8 +94,10 @@ cat > "$CLIP/Info.plist" <<EOF
 </plist>
 EOF
 
+# Web Clips belong to the mobile user (uid/gid 501 on iOS).
 tar --format=gnu --owner=501 --group=501 --numeric-owner -czf "$WORK/data.tar.gz" -C "$WORK/data" var
 
+# --- Control files ----------------------------------------------------------
 mkdir -p "$WORK/control"
 DATA_SIZE_KB=$(( ( $(wc -c < "$WORK/data.tar.gz") + 1023 ) / 1024 + 8 ))
 cat > "$WORK/control/control" <<EOF
@@ -97,9 +120,12 @@ EOF
 
 cat > "$WORK/control/postinst" <<EOF
 #!/bin/sh
+# Make sure the Web Clip belongs to the mobile user (uid 501).
 chown -R 501:501 /var/mobile/Library/WebClips 2>/dev/null || true
 chmod -R 0755 /var/mobile/Library/WebClips 2>/dev/null || true
 find /var/mobile/Library/WebClips -type f -exec chmod 0644 {} \; 2>/dev/null || true
+
+# Refresh the icon cache where available, then reload SpringBoard.
 if command -v uicache >/dev/null 2>&1; then
   uicache -a >/dev/null 2>&1 || true
 fi
@@ -112,12 +138,14 @@ chmod 0755 "$WORK/control/postinst"
 tar --format=gnu --owner=0 --group=0 --numeric-owner -czf "$WORK/control.tar.gz" -C "$WORK/control" ./control ./postinst
 printf '2.0\n' > "$WORK/debian-binary"
 
+# --- Assemble .deb ----------------------------------------------------------
 DEB_PATH="$DEB_DIR/$DEB_NAME"
 rm -f "$DEB_PATH"
 ( cd "$WORK" && ar rc "$DEB_PATH" debian-binary control.tar.gz data.tar.gz )
 dpkg-deb --info "$DEB_PATH" >/dev/null
 dpkg-deb --contents "$DEB_PATH" >/dev/null
 
+# --- Flat Cydia repository --------------------------------------------------
 cp "$ICON" "$OUT/CydiaIcon.png"
 DEB_SIZE=$(wc -c < "$DEB_PATH" | tr -d ' ')
 DEB_MD5=$(md5sum "$DEB_PATH" | awk '{print $1}')
@@ -171,3 +199,4 @@ EOF
 
 echo "[cydia] Package:  $DEB_PATH (${DEB_SIZE} bytes, SHA-256 ${DEB_SHA256})"
 echo "[cydia] Repo files written to $OUT"
+echo "[cydia] Add this source in Cydia, Sileo or Zebra: ${REPO_URL}"

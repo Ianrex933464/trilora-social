@@ -138,6 +138,48 @@ The website `GET /releases` adapter (and mobile clients) read `app_releases` and
 }
 ```
 
+## Library, radio, playlists and favorites (API contract v1)
+
+All clients use the same Supabase project; `app_state()` is the bootstrap snapshot
+(`apiVersion: "1"`). The expansion data is returned in that snapshot as:
+
+| Field | Content |
+| --- | --- |
+| `genres` | Active genres with `slug`, bilingual `name`/`description`, `groupKey`, `icon`, `sortOrder` |
+| `categories` | Video and image categories with nested `subcategories` |
+| `radioStations` | Active stations with `genreSlug`, bilingual name/description, artwork and `tracks` |
+| `playlists` | Public playlists plus the signed-in user's own private playlists, with `items` and `isFollowing` |
+| `favorites` | The signed-in user's favorite media/stations |
+| `playlistSettings` | The signed-in user's shuffle/pin settings |
+
+Website adapter routes (`src/api.ts`, all backed by Supabase RPCs):
+
+| Group | Request (any method shown) | Backing RPC |
+| --- | --- | --- |
+| Genres | `GET /bootstrap` → `genres` | `app_state()` |
+| Categories | `GET /bootstrap` → `categories` | `app_state()` |
+| Radio | `GET /bootstrap` → `radioStations` | `app_state()` |
+| Radio favorites | `POST /favorites` `{entityType:"station",entityId}` | `trilora_toggle_favorite` |
+| Playlists | `POST /playlists` `{kind,title,description,visibility,coverBase64?,coverMime?}` | `trilora_create_playlist` |
+| Playlist edit | `PATCH /playlists/:id` | `trilora_update_playlist` |
+| Playlist delete | `DELETE /playlists/:id` | `trilora_delete_playlist` |
+| Playlist items | `POST /playlists/:id/items` `{mediaId}`, `DELETE /playlists/:id/items/:mediaId` | `trilora_playlist_add_item`, `trilora_playlist_remove_item` |
+| Playlist order | `POST /playlists/:id/reorder` `{mediaIds:[...]}` | `trilora_playlist_reorder` |
+| Follow playlist | `POST /playlists/:id/follow` | `trilora_toggle_playlist_follow` |
+| Playlist settings | `POST /playlists/:id/settings` `{shuffle?,pinned?}` | `trilora_set_playlist_settings` |
+| Media favorite | `POST /favorites` `{entityType:"media",entityId}` | `trilora_toggle_favorite` |
+| Media upload | `POST /media` (adds `subcategory`/`p_subcategory`) | `trilora_register_media` (9 args, `p_subcategory` defaults to `''`) |
+| Admin genres | `POST /admin/genres`, `DELETE /admin/genres/:slug` | `trilora_admin_save_genre`, `trilora_admin_delete_genre` |
+| Admin stations | `POST /admin/stations`, `DELETE /admin/stations/:slug` | `trilora_admin_save_station`, `trilora_admin_delete_station` |
+| Admin station tracks | `POST /admin/stations/:id/tracks`, `DELETE /admin/radio-tracks/:id` | `trilora_admin_add_radio_track`, `trilora_admin_remove_radio_track` |
+
+Direct RPC argument names for the expansion functions are in
+`supabase/migrations/20261228103000_trilora_playlist_rpc.sql` and
+`20261228104000_trilora_admin_library_rpc.sql`. Playlist ownership, private
+visibility and admin checks are enforced by RLS and by the RPCs, not only by UI.
+RPC errors use `42501` for authentication/administration failures; clients should
+surface the message.
+
 ## Legacy Node API
 
 `server/index.mjs` is the earlier local API (`/api/v1/...`). It is kept for reference only and

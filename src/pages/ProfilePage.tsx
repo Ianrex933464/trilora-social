@@ -7,7 +7,7 @@ import { MediaCard, PostItem } from '../components/Media';
 import { Avatar, PixelPal, VipBadge } from '../components/ui';
 import { ProfileSong } from '../components/ProfileMusic';
 
-type ProfileTab = 'uploads' | 'posts' | 'about' | 'friends';
+type ProfileTab = 'uploads' | 'posts' | 'playlists' | 'about' | 'friends';
 
 export function ProfilePage({ username }: { username: string }) {
   const { state, currentUser, L, t, toggleFollow } = useStore();
@@ -38,10 +38,13 @@ export function ProfilePage({ username }: { username: string }) {
   const posts = state.posts
     .filter((post) => post.userId === user.id)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const playlists = (state.playlists ?? [])
+    .filter((playlist) => playlist.userId === user.id && (isSelf || playlist.visibility === 'public'))
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   const mutualFriends = state.users.filter(
     (candidate) => candidate.id !== user.id && user.following.includes(candidate.id) && user.followers.includes(candidate.id),
   );
-  const tabs: ProfileTab[] = ['uploads', 'posts', 'about', 'friends'];
+  const tabs: ProfileTab[] = ['uploads', 'posts', 'playlists', 'about', 'friends'];
 
   return (
     <div className="sheet profile-sheet">
@@ -128,6 +131,7 @@ export function ProfilePage({ username }: { username: string }) {
             {t(`profile.tabs.${key}`)}
             {key === 'uploads' && <span className="tab-count">{uploads.length}</span>}
             {key === 'posts' && <span className="tab-count">{posts.length}</span>}
+            {key === 'playlists' && <span className="tab-count">{playlists.length}</span>}
             {key === 'friends' && <span className="tab-count">{mutualFriends.length}</span>}
           </button>
         ))}
@@ -170,6 +174,46 @@ export function ProfilePage({ username }: { username: string }) {
                 <div className="post-list">
                   {posts.map((post) => (
                     <PostItem post={post} key={post.id} />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === 'playlists' && (
+            <>
+              <div className="section-head">
+                <h2>{t('profile.tabs.playlists')} · {user.name} <span className="count-badge">{playlists.length}</span></h2>
+                {isSelf && <a className="btn btn-pink btn-small" href="#/playlists"><Icon name="plus" size={12} /> {({ en: 'New playlist', ro: 'Playlist nou' })[state.locale]}</a>}
+              </div>
+              {playlists.length === 0 ? (
+                <div className="empty-box">
+                  <Icon name="list" size={28} />
+                  <p>{isSelf
+                    ? ({ en: 'You have no playlists yet. Create music playlists, video collections or image albums.', ro: 'Nu ai încă playlisturi. Creează playlisturi de muzică, colecții video sau albume de imagini.' })[state.locale]
+                    : ({ en: 'This member has no public playlists yet.', ro: 'Acest membru nu are încă playlisturi publice.' })[state.locale]}</p>
+                  {isSelf && <a className="btn btn-primary" href="#/playlists">{({ en: 'Create a playlist', ro: 'Creează un playlist' })[state.locale]}</a>}
+                </div>
+              ) : (
+                <div className="playlist-grid profile-playlist-grid">
+                  {playlists.map((playlist) => (
+                    <article className="playlist-card" key={playlist.id}>
+                      <a href={`#/playlist/${playlist.id}`} className="playlist-card-cover">
+                        {playlist.coverUrl ? <img src={assetUrl(playlist.coverUrl)} alt="" loading="lazy" /> : <span className={`playlist-cover-fallback playlist-cover-${playlist.kind}`} aria-hidden="true">{playlist.kind === 'music' ? '🎵' : playlist.kind === 'video' ? '🎬' : '🖼️'}</span>}
+                        <span className="playlist-kind-badge">{playlist.kind === 'music' ? '🎵' : playlist.kind === 'video' ? '🎬' : '🖼️'} {({ en: playlist.kind === 'music' ? 'Music' : playlist.kind === 'video' ? 'Video' : 'Images', ro: playlist.kind === 'music' ? 'Muzică' : playlist.kind === 'video' ? 'Video' : 'Imagini' })[state.locale]}</span>
+                      </a>
+                      <div className="playlist-card-body">
+                        <div className="playlist-card-title-row">
+                          <a href={`#/playlist/${playlist.id}`}><h3>{playlist.title}</h3></a>
+                          <span className={`visibility-badge ${playlist.visibility}`}>{playlist.visibility === 'public' ? ({ en: 'Public', ro: 'Public' })[state.locale] : ({ en: 'Private', ro: 'Privat' })[state.locale]}</span>
+                        </div>
+                        {playlist.description && <p>{playlist.description}</p>}
+                        <div className="playlist-card-meta">
+                          <span>{playlist.items.length} {({ en: 'items', ro: 'elemente' })[state.locale]}</span><span>·</span>
+                          <span>{({ en: 'Created', ro: 'Creat' })[state.locale]} {new Date(playlist.createdAt).toLocaleDateString(state.locale === 'ro' ? 'ro-RO' : 'en-GB')}</span>
+                        </div>
+                      </div>
+                    </article>
                   ))}
                 </div>
               )}
