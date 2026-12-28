@@ -960,10 +960,39 @@ legend {
   display: none;
 }
 
-.header-msg-label {
+.header-msg-label,
+.header-settings-label {
   display: none;
   font-size: 11px;
   font-weight: bold;
+}
+
+.header-settings-link {
+  border-color: #b80f64;
+  background: linear-gradient(#f7e3ee, #f3cfe1);
+  color: #8e1049;
+}
+
+.header-settings-link:hover {
+  border-color: #d3006d;
+  color: #6e0c38;
+}
+
+[data-theme='dark'] .header-settings-link {
+  border-color: #a3145a;
+  background: linear-gradient(#4a2637, #3a1d2b);
+  color: #ffc0dc;
+}
+
+[data-theme='dark'] .header-settings-link:hover {
+  border-color: #d3006d;
+  color: #ffffff;
+}
+
+.header-settings-link.active {
+  border-color: #5f7e12;
+  background: linear-gradient(#b9dd50, #85b11d);
+  color: #ffffff;
 }
 
 .badge-dot {
@@ -5153,6 +5182,50 @@ legend {
   color: #d5f27b;
 }
 
+.footer-youtube {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 9px 4px 7px;
+  border: 1px solid #5a1f1f;
+  border-radius: 3px;
+  background: linear-gradient(#3a2222, #261717);
+  color: #ffd4d4;
+  font-size: 11px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.footer-youtube svg {
+  color: #ff3b3b;
+}
+
+.footer-youtube:hover {
+  border-color: #ff3b3b;
+  background: linear-gradient(#5a1f1f, #3a2222);
+  color: #fff;
+  text-decoration: none;
+}
+
+.footer-bottom-youtube {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ff8a8a;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.footer-bottom-youtube svg {
+  color: #ff3b3b;
+}
+
+.footer-bottom-youtube:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
 .footer-col {
   display: flex;
   flex-direction: column;
@@ -5702,7 +5775,8 @@ legend {
    -------------------------------------------------------------------------- */
 
 @media (min-width: 1260px) {
-  .header-msg-label {
+  .header-msg-label,
+  .header-settings-label {
     display: inline;
   }
 
@@ -6554,94 +6628,23 @@ legend {
    and a heavier 2009-style wordmark.
    ========================================================================== */
 
-/* More old-school wordmark: stacked pixel bars plus chunky glossy letters. */
+/* 2009-style glossy wordmark image (same artwork as the TV app logo). */
 .logo {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  letter-spacing: -1.6px;
-}
-
-.logo-word {
-  display: inline-flex;
-  align-items: baseline;
-}
-
-.logo-mark {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  transform: skewX(-7deg);
-}
-
-.logo-mark i {
-  display: block;
-  width: 4px;
-  height: 11px;
-  border-radius: 1px;
-  background: #8ec21f;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.22);
-}
-
-.logo-mark i:nth-child(2) {
-  height: 19px;
-  background: #e2298a;
-}
-
-.logo-mark i:nth-child(3) {
-  height: 14px;
-  background: #f3c300;
-}
-
-.logo-trilo {
-  color: #7cb016;
-  text-shadow: 0 1px 0 #ffffff, 0 2px 0 rgba(0, 0, 0, 0.13);
-}
-
-.logo-ra {
-  color: #df2187;
-  text-shadow: 0 1px 0 #ffffff, 0 2px 0 rgba(0, 0, 0, 0.13);
-}
-
-.logo-dot {
-  margin-left: 2px;
-  color: #777d81;
-  font-family: Verdana, Tahoma, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: bold;
+  line-height: 0;
   letter-spacing: 0;
   text-shadow: none;
 }
 
-[data-theme='dark'] .logo-trilo {
-  color: #a9d53d;
-  text-shadow: 0 1px 0 #000;
+.logo-img {
+  display: block;
+  width: auto;
+  height: 46px;
 }
 
-[data-theme='dark'] .logo-ra {
-  color: #ff5ca9;
-  text-shadow: 0 1px 0 #000;
-}
-
-[data-theme='dark'] .logo-dot {
-  color: #a0a6aa;
-}
-
-.logo-compact {
-  font-size: 22px;
-  letter-spacing: -1.2px;
-}
-
-.logo-compact .logo-mark i {
-  width: 3px;
-  height: 9px;
-}
-
-.logo-compact .logo-mark i:nth-child(2) {
-  height: 15px;
-}
-
-.logo-compact .logo-mark i:nth-child(3) {
-  height: 11px;
+.logo-compact .logo-img {
+  height: 32px;
 }
 
 /* Top utility strip with the five required tabs. */
@@ -7140,6 +7143,49 @@ html {
 .download-card-head .info-card-head {
   flex: 1 1 auto;
   margin-bottom: 6px;
+}
+
+.download-windows,
+.download-smarttv {
+  grid-column: 1 / -1;
+}
+
+.windows-extra-downloads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 9px 0 11px;
+}
+
+.windows-extra-downloads a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--text-strong);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.windows-extra-downloads a:hover {
+  border-color: var(--pink);
+}
+
+.windows-extra-downloads strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+}
+
+.windows-extra-downloads span {
+  color: var(--muted);
+  font-size: 10.5px;
+  word-break: break-all;
 }
 
 .release-version {
@@ -7978,6 +8024,10 @@ html {
 }
 
 @media (max-width: 760px) {
+  .windows-extra-downloads {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .account-access-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -8112,3 +8162,283 @@ html {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Cydia package box on the iOS download card */
+.cydia-install {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid #d7c3dc;
+  border-left: 4px solid #d63384;
+  border-radius: 8px;
+  background: #fff7fb;
+}
+.cydia-install h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.cydia-install p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cydia-repo-url {
+  display: block;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #2b2d2f;
+  color: #d7f28b;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cydia-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Profile customization: avatar photo, cover image, tagline */
+.avatar { overflow: hidden; }
+.avatar .avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.profile-cover.has-banner { background-size: cover; background-position: center; background-repeat: no-repeat; }
+.profile-cover.has-banner .profile-cover-stripes,
+.profile-cover.has-banner .profile-cover-year { display: none; }
+.profile-tagline { margin: 0 0 4px; font-size: 13px; font-style: italic; color: var(--text-soft, #555); }
+.profile-customizer { display: grid; gap: 10px; margin-bottom: 6px; }
+.profile-customizer-cover { position: relative; height: 96px; border-radius: 8px; background-size: cover; background-position: center; overflow: hidden; border: 1px solid var(--border, #c9d2bd); }
+.profile-customizer-avatar { position: absolute; left: 10px; bottom: 8px; }
+.profile-customizer-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.profile-customizer-photo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.profile-customizer-banner-controls { flex: 1 1 240px; display: grid; gap: 6px; }
+.profile-customizer-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.sr-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+label.btn { cursor: pointer; }
+
+/* Real uploads: file picker, generated preview, real media players */
+.upload-file-input { padding: 7px; border: 1px dashed var(--border, #c9d2bd); border-radius: 6px; background: var(--field-bg, #fff); width: 100%; box-sizing: border-box; }
+.upload-file-picked { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12px; color: var(--text-soft, #555); }
+.upload-preview-empty { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 84px; color: #fff; background: linear-gradient(135deg, #7da51c, #1b1e20); }
+.upload-preview-thumb { position: relative; overflow: hidden; }
+.video-real-wrap { background: #000; }
+.video-real { display: block; width: 100%; max-height: 520px; background: #000; border-radius: 6px; }
+.music-real-wrap { align-items: center; }
+.audio-real { margin-top: 10px; }
+
+/* --------------------------------------------------------------------------
+   Profile song (Spotify / Deezer 30-second preview)
+   -------------------------------------------------------------------------- */
+.profile-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 18px 14px;
+  padding: 10px 12px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--green);
+  border-radius: var(--radius);
+  position: relative;
+  overflow: hidden;
+}
+.profile-song.is-playing { border-left-color: var(--pink); background: var(--green-soft); }
+.profile-song-art {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  flex: none;
+  background: var(--soft2);
+}
+.profile-song-art-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green-dark);
+}
+.profile-song-body { flex: 1 1 auto; min-width: 0; }
+.profile-song-kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+}
+.profile-song-line {
+  font-size: 14px;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile-song-line strong { font-size: 14px; }
+.profile-song-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.profile-song-meta a { color: var(--link); }
+.profile-song-source {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--blue);
+}
+.profile-song-source.source-spotify { background: #1db954; }
+.profile-song-source.source-deezer { background: #a238ff; }
+.profile-song-progress {
+  height: 4px;
+  margin-top: 6px;
+  background: var(--soft2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.profile-song-progress span { display: block; height: 100%; background: var(--green); }
+.profile-song.is-playing .profile-song-progress span { background: var(--pink); }
+.profile-song-note { margin: 5px 0 0; font-size: 11px; color: var(--muted); }
+.profile-song-note-error { color: var(--pink-dark); }
+.profile-song-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(180deg, var(--green-2), var(--green-dark));
+  border: 1px solid var(--green-deep);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.profile-song-btn:disabled { opacity: 0.65; cursor: default; }
+.profile-song-btn:hover:not(:disabled) { filter: brightness(1.06); }
+
+.account-music-search { margin-top: 10px; }
+.account-music-search label { display: block; margin-bottom: 5px; font-weight: 700; color: var(--text-strong); }
+.account-music-search-row { display: flex; gap: 8px; }
+.account-music-search-row input { flex: 1 1 auto; min-width: 0; }
+.account-music-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: var(--green-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.account-music-current img { width: 46px; height: 46px; object-fit: cover; border: 1px solid var(--border); }
+.account-music-current div { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.account-music-current span { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green-dark); font-weight: 700; }
+.account-music-current strong { color: var(--text-strong); }
+.account-music-current small { color: var(--muted); }
+.account-music-results { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.account-music-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.account-music-result.is-selected { border-color: var(--green-dark); background: var(--green-soft); }
+.account-music-result img, .account-music-art {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex: none;
+}
+.account-music-art { display: flex; align-items: center; justify-content: center; color: var(--green-dark); background: var(--soft2); }
+.account-music-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.account-music-info strong { color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-music-info span { color: var(--muted); font-size: 11px; }
+.account-music-actions { margin-top: 10px; }
+.account-music-message { margin-top: 8px; }
+.account-music-legal { margin-top: 8px; color: var(--muted); }
+[data-theme='dark'] .profile-song-btn { color: #14200a; }
+@media (max-width: 640px) {
+  .profile-song { flex-wrap: wrap; margin: 0 10px 12px; }
+  .profile-song-btn { width: 100%; justify-content: center; }
+  .account-music-search-row { flex-direction: column; }
+  .account-music-result { flex-wrap: wrap; }
+}
+
+/* Smart TV box: three TV systems in one card */
+.tv-block {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--soft);
+}
+.tv-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tv-block-head h3 {
+  margin: 0;
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+}
+.tv-block-systems {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tv-block-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tv-file {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--panel);
+  font-size: 11.5px;
+}
+.tv-file .release-hash {
+  font-size: 10px;
+  word-break: break-all;
+}
+.tv-download-button {
+  align-self: flex-start;
+}
+.tv-steps,
+.tv-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tv-block-files + .tv-steps {
+  margin-top: 10px;
+}
+.tv-notes {
+  color: var(--muted);
+}
+

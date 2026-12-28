@@ -1,4 +1,4 @@
-import type { AppNotification, AppState, Comment, Group, LText, MediaItem, Message, Post, User } from './types';
+import type { AppNotification, AppState, Comment, Group, LText, MediaItem, Message, Post, ProfileMusic, User } from './types';
 
 /**
  * TRILORA client for the existing Supabase project.
@@ -23,9 +23,11 @@ export const API_BASE = `${SUPABASE_URL}/rest/v1`;
 export const API_ORIGIN = SUPABASE_URL;
 export const API_DOCS_URL = 'https://github.com/Ianrex933464/trilora-social/blob/main/docs/API.md';
 export const STORAGE_BUCKET = 'trilora-media';
+// TRILORA TV gateway: profile-music lookup (free 30-second Deezer previews) and TV clients.
+export const GATEWAY_URL = `${SUPABASE_URL}/functions/v1/trilora-tv`;
 
 const SESSION_KEY = 'trilora:supabase:session:v1';
-const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const MIME_EXT: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -280,10 +282,47 @@ async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}, 
   return result.data as T;
 }
 
+export function toProfileMusic(value: unknown): ProfileMusic | null {
+  if (!value || typeof value !== 'object') return null;
+  const record = value as Record<string, unknown>;
+  const title = String(record.title ?? '').trim();
+  const url = String(record.url ?? '').trim();
+  if (!title || !url) return null;
+  const rawId = Number(record.deezerId);
+  return {
+    source: record.source === 'spotify' ? 'spotify' : 'deezer',
+    title: title.slice(0, 200),
+    artist: String(record.artist ?? '').trim().slice(0, 200),
+    artwork: String(record.artwork ?? '').trim(),
+    url,
+    deezerId: Number.isFinite(rawId) && rawId > 0 ? Math.floor(rawId) : null,
+    spotifyId: String(record.spotifyId ?? '').trim(),
+    duration: Math.max(0, Number(record.duration ?? 0) || 0),
+    previewUrl: String(record.previewUrl ?? '').trim(),
+  };
+}
+
+// Ask the TRILORA TV gateway for a track and a fresh free 30-second preview URL.
+// Accepts a Spotify/Deezer link, a Deezer id or a plain song name.
+export async function gatewayMusic(params: { url?: string; q?: string; id?: number | string }): Promise<{ track: ProfileMusic | null; tracks: ProfileMusic[]; error?: string }> {
+  const query = new URLSearchParams({ action: 'music' });
+  if (params.url) query.set('url', params.url);
+  if (params.q) query.set('q', params.q);
+  if (params.id !== undefined && params.id !== '') query.set('id', String(params.id));
+  const response = await fetch(`${GATEWAY_URL}?${query.toString()}`, { headers: { Accept: 'application/json' } });
+  const data = (await response.json().catch(() => null)) as { ok?: boolean; track?: unknown; tracks?: unknown; error?: string } | null;
+  const tracks = Array.isArray(data?.tracks) ? data.tracks.map(toProfileMusic).filter((item): item is ProfileMusic => Boolean(item)) : [];
+  const track = toProfileMusic(data?.track) || tracks[0] || null;
+  if (!response.ok || !track) {
+    return { track: null, tracks: [], error: String(data?.error || 'No free 30-second preview was found for that track.') };
+  }
+  return { track, tracks: tracks.length ? tracks : [track] };
+}
+
 export function assetUrl(path: string | undefined | null): string {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  if (path.startsWith('/')) return path;
+  if (path.startsWith('/')) return path.replace(/^\/+/, '');
   return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }
 
@@ -334,6 +373,10 @@ async function bootstrapPayload(extra: Record<string, unknown> = {}): Promise<Se
       verified: Boolean(u.verified),
       role: String(u.role ?? 'user'),
       vip: Boolean(u.vip),
+      avatarUrl: String((u as unknown as { avatar_url?: unknown }).avatar_url ?? ''),
+      bannerUrl: String((u as unknown as { banner_url?: unknown }).banner_url ?? ''),
+      tagline: String((u as unknown as { tagline?: unknown }).tagline ?? ''),
+      profileMusic: toProfileMusic((u as unknown as { music?: unknown }).music),
     };
     if (meId && mapped.id === meId) {
       mapped.email = session?.user.email;
@@ -351,6 +394,8 @@ async function bootstrapPayload(extra: Record<string, unknown> = {}): Promise<Se
       userId: String(m.userId),
       category: String(m.category ?? 'funny'),
       thumb: String(m.thumb ?? ''),
+      fileUrl: String(m.fileUrl ?? ''),
+      mimeType: String(m.mimeType ?? ''),
       duration: Number(m.duration ?? 0),
       views: Number(m.views ?? 0),
       likes: Array.isArray(m.likes) ? m.likes.map(String) : [],
@@ -487,7 +532,7 @@ function base64ToBytes(base64: string): Uint8Array {
 async function uploadToStorage(userId: string, fileBase64: string, mimeType: string, fileName?: string): Promise<string> {
   const bytes = base64ToBytes(fileBase64);
   if (!bytes.length) throw new ApiError(400, 'upload.empty', 'The uploaded file is empty.');
-  if (bytes.length > MAX_UPLOAD_BYTES) throw new ApiError(413, 'upload.too_large', 'The file is larger than the 6 MB upload limit.');
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new ApiError(413, 'upload.too_large', 'The file is larger than the 20 MB upload limit.');
   const ext = MIME_EXT[mimeType];
   if (!ext) throw new ApiError(415, 'upload.type', 'This file type is not supported.');
   const safeBase = (fileName || 'file').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30) || 'file';
@@ -506,8 +551,18 @@ async function uploadToStorage(userId: string, fileBase64: string, mimeType: str
 // Releases
 // ---------------------------------------------------------------------------
 
+export interface ReleaseDownload {
+  name: string;
+  label?: string;
+  url: string;
+  sizeBytes: number | null;
+  sha256: string | null;
+  minOs?: string;
+  engine?: string;
+}
+
 export interface ReleaseEntry {
-  platform: 'android' | 'ios' | string;
+  platform: 'android' | 'ios' | 'windows' | string;
   name: string;
   version: string;
   fileName: string | null;
@@ -520,6 +575,7 @@ export interface ReleaseEntry {
   available: boolean;
   reason?: string;
   sourceUrl?: string;
+  extraDownloads?: ReleaseDownload[];
   instructions?: string[];
   notes?: string[];
   [key: string]: unknown;
@@ -530,6 +586,7 @@ export interface ReleasesPayload {
   updatedAt: string;
   android: ReleaseEntry | null;
   ios: ReleaseEntry | null;
+  windows: ReleaseEntry | null;
   history: { version: string; releasedAt: string; platforms: string[]; notes: string[] }[];
 }
 
@@ -546,8 +603,31 @@ interface ReleaseRow {
   available: boolean;
   reason: string | null;
   source_url: string | null;
+  extra_downloads: unknown;
   notes: string[] | null;
   instructions: string[] | null;
+}
+
+function toReleaseDownloads(value: unknown): ReleaseDownload[] {
+  if (!Array.isArray(value)) return [];
+  const downloads: ReleaseDownload[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const url = typeof record.url === 'string' ? record.url : '';
+    const name = typeof record.name === 'string' ? record.name : '';
+    if (!url || !name) continue;
+    downloads.push({
+      name,
+      label: typeof record.label === 'string' ? record.label : undefined,
+      url,
+      sizeBytes: typeof record.sizeBytes === 'number' ? record.sizeBytes : null,
+      sha256: typeof record.sha256 === 'string' ? record.sha256 : null,
+      minOs: typeof record.minOs === 'string' ? record.minOs : undefined,
+      engine: typeof record.engine === 'string' ? record.engine : undefined,
+    });
+  }
+  return downloads;
 }
 
 function toReleaseEntry(row: ReleaseRow): ReleaseEntry {
@@ -565,16 +645,49 @@ function toReleaseEntry(row: ReleaseRow): ReleaseEntry {
     available: Boolean(row.available),
     reason: row.reason ?? undefined,
     sourceUrl: row.source_url ?? undefined,
+    extraDownloads: toReleaseDownloads(row.extra_downloads),
     instructions: Array.isArray(row.instructions) ? row.instructions : [],
     notes: Array.isArray(row.notes) ? row.notes : [],
   };
 }
 
+// Android 1.1.0 is published on this site (downloads/trilora-android-1.1.0.apk).
+// It adds the profile song, the full-screen image viewer and comments; the
+// download card uses this entry so the button always points to the new APK.
+const ANDROID_110: ReleaseEntry = {
+  platform: 'android',
+  name: 'TRILORA for Android',
+  version: '1.1.0',
+  fileName: 'trilora-android-1.1.0.apk',
+  url: '/downloads/trilora-android-1.1.0.apk',
+  downloadUrl: '/downloads/trilora-android-1.1.0.apk',
+  minOs: 'Android 4.0 (API 14)+',
+  releasedAt: '2026-12-27',
+  sizeBytes: 121254,
+  sha256: '672db72a714031d5199f5d791966cdefc778f32cdf26315dea776bb9352b2134',
+  available: true,
+  extraDownloads: [],
+  instructions: [
+    'Download trilora-android-1.1.0.apk from this page.',
+    'Open the file on the phone and allow installation from this source if Android asks.',
+    'Sign in with the same TRILORA account you use on the website.',
+  ],
+  notes: [
+    'Profile song on every profile: a free 30-second Deezer preview starts when the profile opens. Choose a song by name or paste a Spotify / Deezer link.',
+    'Full image: image posts show the whole picture (never cropped). Tap an image to open the full-screen viewer.',
+    'Comments are on the media page, like, follow and upload.',
+  ],
+};
+
 async function fetchReleases(): Promise<ReleasesPayload> {
   const rows = await restGet<ReleaseRow[]>('/app_releases?select=*&order=released_at.desc.nullslast', false);
   const entries = (Array.isArray(rows) ? rows : []).map(toReleaseEntry);
+  const oldAndroidIndex = entries.findIndex((entry) => entry.platform === 'android');
+  if (oldAndroidIndex >= 0) entries[oldAndroidIndex] = ANDROID_110;
+  else entries.unshift(ANDROID_110);
   const android = entries.find((entry) => entry.platform === 'android') ?? null;
   const ios = entries.find((entry) => entry.platform === 'ios') ?? null;
+  const windows = entries.find((entry) => entry.platform === 'windows') ?? null;
   const byVersion = new Map<string, { version: string; releasedAt: string; platforms: string[]; notes: string[] }>();
   for (const entry of entries) {
     const existing = byVersion.get(entry.version) ?? {
@@ -583,7 +696,7 @@ async function fetchReleases(): Promise<ReleasesPayload> {
       platforms: [],
       notes: [],
     };
-    existing.platforms.push(entry.platform === 'android' ? 'Android' : entry.platform === 'ios' ? 'iOS' : entry.platform);
+    existing.platforms.push(entry.platform === 'android' ? 'Android' : entry.platform === 'ios' ? 'iOS' : entry.platform === 'windows' ? 'Windows' : entry.platform);
     if (entry.releasedAt && (!existing.releasedAt || entry.releasedAt > existing.releasedAt)) existing.releasedAt = entry.releasedAt;
     for (const note of entry.notes ?? []) {
       if (!existing.notes.includes(note)) existing.notes.push(note);
@@ -598,6 +711,7 @@ async function fetchReleases(): Promise<ReleasesPayload> {
     updatedAt: new Date().toISOString(),
     android,
     ios,
+    windows,
     history,
   };
 }
@@ -711,6 +825,23 @@ export async function apiRequest<T = SessionPayload>(path: string, options: Requ
       update.bio = { en: String(bio.en ?? '').slice(0, 300), ro: String(bio.ro ?? '').slice(0, 300) };
     }
     if (typeof input.color === 'string') update.color = input.color.slice(0, 20);
+    if (typeof input.tagline === 'string') update.tagline = input.tagline.trim().slice(0, 80);
+    if (Object.prototype.hasOwnProperty.call(input, 'profileMusic')) {
+      const music = input.profileMusic && typeof input.profileMusic === 'object' ? toProfileMusic(input.profileMusic) : null;
+      update.profile_music = music
+        ? { source: music.source, title: music.title, artist: music.artist, artwork: music.artwork, url: music.url, deezerId: music.deezerId, spotifyId: music.spotifyId, duration: music.duration }
+        : null;
+    }
+    if (typeof input.avatarBase64 === 'string' && input.avatarBase64) {
+      update.avatar_url = await uploadToStorage(session.user.id, input.avatarBase64, String(input.avatarMime ?? 'image/jpeg'), 'avatar');
+    } else if (typeof input.avatarUrl === 'string') {
+      update.avatar_url = input.avatarUrl || null;
+    }
+    if (typeof input.bannerBase64 === 'string' && input.bannerBase64) {
+      update.banner_url = await uploadToStorage(session.user.id, input.bannerBase64, String(input.bannerMime ?? 'image/jpeg'), 'banner');
+    } else if (typeof input.bannerUrl === 'string') {
+      update.banner_url = input.bannerUrl || null;
+    }
     if (Object.keys(update).length > 0) {
       await sbRequest(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
         method: 'PATCH',
@@ -764,21 +895,28 @@ export async function apiRequest<T = SessionPayload>(path: string, options: Requ
   if (method === 'POST' && clean === '/media') {
     const session = await ensureSession();
     if (!session) throw new ApiError(401, 'auth.required', 'Sign in to continue.');
-    let fileUrl = '';
-    if (typeof input.fileBase64 === 'string' && input.fileBase64) {
-      fileUrl = await uploadToStorage(
-        session.user.id,
-        input.fileBase64,
-        String(input.mimeType ?? 'image/jpeg'),
-        typeof input.fileName === 'string' ? input.fileName : undefined,
-      );
+    if (typeof input.fileBase64 !== 'string' || !input.fileBase64) {
+      throw new ApiError(400, 'upload.file_required', 'Choose a real file to upload.');
     }
+    const mediaType = String(input.type ?? 'video');
+    const fileUrl = await uploadToStorage(
+      session.user.id,
+      input.fileBase64,
+      String(input.mimeType ?? 'image/jpeg'),
+      typeof input.fileName === 'string' ? input.fileName : undefined,
+    );
+    let thumbUrl = typeof input.thumb === 'string' ? input.thumb : '';
+    if (typeof input.thumbBase64 === 'string' && input.thumbBase64) {
+      thumbUrl = await uploadToStorage(session.user.id, input.thumbBase64, String(input.thumbMime ?? 'image/jpeg'), 'thumb');
+    }
+    if (!thumbUrl && mediaType === 'image') thumbUrl = fileUrl;
+    if (!thumbUrl) thumbUrl = '/images/mp3-thumbnail.jpg';
     const createdId = await rpc<string>('trilora_register_media', {
-      p_type: String(input.type ?? 'video'),
+      p_type: mediaType,
       p_title: String(input.title ?? ''),
       p_description: String(input.description ?? ''),
       p_category: String(input.category ?? 'funny'),
-      p_thumb: String(input.thumb ?? ''),
+      p_thumb: thumbUrl,
       p_file_url: fileUrl,
       p_mime_type: input.mimeType ? String(input.mimeType) : null,
       p_duration: Number(input.duration ?? 0),

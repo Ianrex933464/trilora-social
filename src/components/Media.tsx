@@ -1,3 +1,4 @@
+import { assetUrl } from '../api';
 import { formatClock, formatCount, timeAgo } from '../i18n';
 import { useStore } from '../store';
 import type { Collection, MediaItem, Post } from '../types';
@@ -17,7 +18,7 @@ export function MediaCard({ item }: { item: MediaItem }) {
     <article className={`media-card media-card-${item.type}`}>
       <div className="media-thumb">
         <a href={`#/media/${item.id}`} aria-label={title}>
-          <img src={item.thumb} alt={title} loading="lazy" />
+          <img src={assetUrl(item.thumb || '/images/mp3-thumbnail.jpg')} alt={title} loading="lazy" />
         </a>
         {item.type !== 'image' ? (
           <>
@@ -82,7 +83,7 @@ export function TrackRow({ item, showCover = true }: { item: MediaItem; showCove
       </button>
       {showCover && (
         <a className="track-thumb" href={`#/media/${item.id}`} aria-label={title}>
-          <img src={item.thumb} alt="" loading="lazy" />
+          <img src={assetUrl(item.thumb || '/images/mp3-thumbnail.jpg')} alt="" loading="lazy" />
         </a>
       )}
       <div className="track-info">

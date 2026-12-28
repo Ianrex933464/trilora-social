@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { assetUrl } from '../api';
 import { formatJoinDate } from '../i18n';
 import { useStore } from '../store';
 import { Icon } from '../components/Icons';
 import { MediaCard, PostItem } from '../components/Media';
 import { Avatar, PixelPal, VipBadge } from '../components/ui';
+import { ProfileSong } from '../components/ProfileMusic';
 
 type ProfileTab = 'uploads' | 'posts' | 'about' | 'friends';
 
@@ -43,7 +45,13 @@ export function ProfilePage({ username }: { username: string }) {
 
   return (
     <div className="sheet profile-sheet">
-      <div className="profile-cover" style={{ ['--user-color' as string]: user.color }}>
+      <div
+        className={`profile-cover ${user.bannerUrl ? 'has-banner' : ''}`}
+        style={{
+          ['--user-color' as string]: user.color,
+          ...(user.bannerUrl ? { backgroundImage: `url(${assetUrl(user.bannerUrl)})` } : {}),
+        }}
+      >
         <span className="profile-cover-stripes" aria-hidden="true" />
         <span className="profile-cover-pal" aria-hidden="true">
           <PixelPal variant="green" />
@@ -63,6 +71,7 @@ export function ProfilePage({ username }: { username: string }) {
           <p className="profile-handle">
             @{user.username} <span aria-hidden="true">·</span> {t('profile.from', { city: user.location })}
           </p>
+          {user.tagline && <p className="profile-tagline">{user.tagline}</p>}
           <p className="profile-bio">{L(user.bio)}</p>
         </div>
         <div className="profile-actions">
@@ -83,6 +92,8 @@ export function ProfilePage({ username }: { username: string }) {
           </a>
         </div>
       </div>
+
+      <ProfileSong key={user.id} user={user} />
 
       <div className="profile-stats">
         <div>

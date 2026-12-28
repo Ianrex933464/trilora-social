@@ -45,7 +45,9 @@ export type IconName =
   | 'film'
   | 'home'
   | 'info'
-  | 'edit';
+  | 'edit'
+  | 'settings'
+  | 'youtube';
 
 const icons: Record<IconName, ReactNode> = {
   play: <path d="M7 4.5v15l13-7.5-13-7.5z" fill="currentColor" />,
@@ -235,6 +237,18 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20h4.2l10.6-10.6a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8V20z" />
       <path d="m13.2 6.6 4.2 4.2" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3.1" />
+      <path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M18.2 5.8l-1.7 1.7M7.5 16.5l-1.7 1.7" />
+    </>
+  ),
+  youtube: (
+    <>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="3.4" />
+      <path d="M10 9.1 15.2 12 10 14.9V9.1z" fill="currentColor" stroke="none" />
     </>
   ),
 };

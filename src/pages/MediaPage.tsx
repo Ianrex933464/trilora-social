@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { assetUrl } from '../api';
 import { formatClock, formatCount, timeAgo, type TKey } from '../i18n';
 import { useStore } from '../store';
 import type { MediaItem } from '../types';
@@ -136,7 +137,20 @@ export function MediaPage({ id }: { id: string }) {
 
       <div className="watch-layout">
         <div className="main-col watch-main">
-          {item.type === 'video' && (
+          {item.type === 'video' && item.fileUrl && (
+            <div className="video-player video-real-wrap">
+              <video
+                className="video-real"
+                src={assetUrl(item.fileUrl)}
+                poster={item.thumb ? assetUrl(item.thumb) : undefined}
+                controls
+                playsInline
+                preload="metadata"
+              />
+            </div>
+          )}
+
+          {item.type === 'video' && !item.fileUrl && (
             <div className={`video-player ${isPlaying ? 'is-playing' : ''}`}>
               <button
                 type="button"
@@ -183,7 +197,25 @@ export function MediaPage({ id }: { id: string }) {
             </div>
           )}
 
-          {item.type === 'music' && (
+          {item.type === 'music' && item.fileUrl && (
+            <div className="music-player music-real-wrap">
+              <div className="music-cover">
+                {item.thumb ? <img src={assetUrl(item.thumb)} alt={t('media.album')} /> : <span className="upload-preview-empty"><Icon name="music" size={26} /></span>}
+              </div>
+              <div className="music-main">
+                <span className="music-kicker">
+                  <Icon name="music" size={12} /> {t('media.album')} · {t(`categories.${item.category}` as TKey)}
+                </span>
+                <h1 className="music-title">{title}</h1>
+                <a className="music-author" href={`#/profile/${author.username}`}>
+                  {author.name}
+                </a>
+                <audio className="audio-real" src={assetUrl(item.fileUrl)} controls preload="metadata" style={{ width: '100%' }} />
+              </div>
+            </div>
+          )}
+
+          {item.type === 'music' && !item.fileUrl && (
             <div className={`music-player ${isPlaying ? 'is-playing' : ''}`}>
               <div className="music-cover">
                 <img src={item.thumb} alt={t('media.album')} />
@@ -245,7 +277,7 @@ export function MediaPage({ id }: { id: string }) {
           {item.type === 'image' && (
             <div className="image-viewer">
               <div className="image-viewer-frame">
-                <img src={item.thumb} alt={title} />
+                <img src={assetUrl(item.fileUrl || item.thumb)} alt={title} />
                 {prevImage && (
                   <a className="gallery-arrow prev" href={`#/media/${prevImage.id}`} aria-label={t('media.prevImage')} title={t('media.prevImage')}>
                     <Icon name="chevronLeft" size={24} />

@@ -41,7 +41,7 @@ export function HelpPage() {
                 </button>
               )}
               {card.title === 'help.researchTitle' && (
-                <a className="btn btn-ghost btn-small" href="/HISTORICAL_RESEARCH.md" target="_blank" rel="noreferrer">
+                <a className="btn btn-ghost btn-small" href="HISTORICAL_RESEARCH.md" target="_blank" rel="noreferrer">
                   <Icon name="info" size={12} /> {t('help.researchLink')}
                 </a>
               )}

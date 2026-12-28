@@ -237,6 +237,17 @@ export function Header({ pathname }: { pathname: string }) {
                   </div>
                 </details>
 
+                <a
+                  className={`header-icon-btn header-settings-link ${isActive('/account') ? 'active' : ''}`}
+                  href="#/account"
+                  title={t('nav.settings')}
+                  aria-label={t('nav.settings')}
+                  aria-current={isActive('/account') ? 'page' : undefined}
+                >
+                  <Icon name="settings" size={16} />
+                  <span className="header-settings-label">{t('nav.settings')}</span>
+                </a>
+
                 <a className="header-icon-btn header-msg-link" href="#/messages" title={t('nav.messages')}>
                   <Icon name="message" size={16} />
                   <span className="header-msg-label">{t('nav.messages')}</span>
@@ -259,6 +270,9 @@ export function Header({ pathname }: { pathname: string }) {
                         </span>
                       </div>
                     </div>
+                    <a href="#/account" onClick={closeDetails}>
+                      <Icon name="settings" size={13} /> {t('nav.settings')}
+                    </a>
                     <a href={`#/profile/${currentUser.username}`} onClick={closeDetails}>
                       <Icon name="user" size={13} /> {t('nav.profile')}
                     </a>
@@ -409,14 +423,25 @@ export function Footer() {
             <h3>{t('footer.aboutTitle')}</h3>
             <p>{t('footer.aboutText')}</p>
             <p className="footer-credits">
-              <a href="/HISTORICAL_RESEARCH.md" target="_blank" rel="noreferrer">
+              <a href="HISTORICAL_RESEARCH.md" target="_blank" rel="noreferrer">
                 {t('footer.research')}
               </a>
               <span aria-hidden="true">·</span>
-              <a href="/images/CREDITS.md" target="_blank" rel="noreferrer">
+              <a href="images/CREDITS.md" target="_blank" rel="noreferrer">
                 {t('footer.credits')}
               </a>
             </p>
+            <a
+              className="footer-youtube"
+              href="https://youtube.com/@trilora-n7q"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('footer.youtubeLabel')}
+              aria-label={t('footer.youtubeLabel')}
+            >
+              <Icon name="youtube" size={18} />
+              <span>{t('footer.youtube')}</span>
+            </a>
           </div>
 
           <div className="footer-col">
@@ -477,6 +502,17 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>© {currentYear} TRILORA. {t('footer.rights').replace(/^© \d{4} TRILORA\.\s*/, '')}</span>
+          <a
+            className="footer-bottom-youtube"
+            href="https://youtube.com/@trilora-n7q"
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('footer.youtubeLabel')}
+            aria-label={t('footer.youtubeLabel')}
+          >
+            <Icon name="youtube" size={15} />
+            <span>{t('footer.youtube')}</span>
+          </a>
           <span>{t('footer.demoNote')}</span>
         </div>
       </div>

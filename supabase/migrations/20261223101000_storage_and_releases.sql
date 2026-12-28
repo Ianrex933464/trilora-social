@@ -3,7 +3,7 @@
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('trilora-media', 'trilora-media', true, 6291456, array['image/jpeg','image/png','image/webp','image/gif','audio/mpeg','audio/mp4','audio/ogg','audio/wav','video/mp4','video/webm'])
-on conflict (id) do update set public = true, file_size_limit = 6291456, allowed_mime_types = excluded.allowed_mime_types;
+on conflict (id) do update set public = true, file_size_limit = 209715200, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "trilora media public read" on storage.objects;
 create policy "trilora media public read" on storage.objects for select to anon, authenticated using (bucket_id = 'trilora-media');

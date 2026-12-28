@@ -7,6 +7,18 @@ export interface LText {
   ro: string;
 }
 
+export interface ProfileMusic {
+  source: 'spotify' | 'deezer';
+  title: string;
+  artist: string;
+  artwork: string;
+  url: string;
+  deezerId: number | null;
+  spotifyId: string;
+  duration: number;
+  previewUrl?: string;
+}
+
 export interface User {
   id: string;
   username: string;
@@ -22,6 +34,10 @@ export interface User {
   joined: string;
   following: string[];
   followers: string[];
+  avatarUrl?: string;
+  bannerUrl?: string;
+  tagline?: string;
+  profileMusic?: ProfileMusic | null;
 }
 
 export interface MediaItem {
@@ -32,6 +48,8 @@ export interface MediaItem {
   userId: string;
   category: string;
   thumb: string;
+  fileUrl?: string;
+  mimeType?: string;
   duration: number;
   views: number;
   likes: string[];

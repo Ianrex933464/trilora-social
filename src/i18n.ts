@@ -22,6 +22,7 @@ const en = {
   'nav.upload': 'Upload',
   'nav.messages': 'Messages',
   'nav.profile': 'My profile',
+  'nav.settings': 'Profile settings',
   'nav.logout': 'Sign out',
   'nav.quicklist': 'Quick list',
 
@@ -311,6 +312,8 @@ const en = {
   'footer.theme': 'Theme',
   'footer.friendsActivity': 'Friends activity',
   'footer.search': 'Search',
+  'footer.youtube': 'YouTube',
+  'footer.youtubeLabel': 'TRILORA on YouTube',
 
   'quicklist.title': 'Quick list',
   'quicklist.nowPlaying': 'Now playing',
@@ -407,6 +410,7 @@ const ro: Record<TKey, string> = {
   'nav.upload': 'Încarcă',
   'nav.messages': 'Mesaje',
   'nav.profile': 'Profilul meu',
+  'nav.settings': 'Setările profilului',
   'nav.logout': 'Ieși din cont',
   'nav.quicklist': 'Lista rapidă',
 
@@ -696,6 +700,8 @@ const ro: Record<TKey, string> = {
   'footer.theme': 'Temă',
   'footer.friendsActivity': 'Activitate prieteni',
   'footer.search': 'Căutare',
+  'footer.youtube': 'YouTube',
+  'footer.youtubeLabel': 'TRILORA pe YouTube',
 
   'quicklist.title': 'Lista rapidă',
   'quicklist.nowPlaying': 'Se redă acum',

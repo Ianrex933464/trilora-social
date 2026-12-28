@@ -35,6 +35,8 @@ export interface UploadInput {
   description: string;
   category: string;
   thumb: string;
+  thumbBase64?: string;
+  thumbMime?: string;
   duration: number;
   fileBase64?: string;
   mimeType?: string;
@@ -107,7 +109,20 @@ interface StoreValue {
   resendVerification: () => Promise<{ token?: string; error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ token?: string; error?: string }>;
   resetPassword: (token: string, password: string) => Promise<string | null>;
-  updateMe: (input: { name?: string; location?: string; bio?: LText; color?: string }) => Promise<boolean>;
+  updateMe: (input: {
+    name?: string;
+    location?: string;
+    bio?: LText;
+    color?: string;
+    tagline?: string;
+    avatarBase64?: string;
+    avatarMime?: string;
+    avatarUrl?: string;
+    bannerBase64?: string;
+    bannerMime?: string;
+    bannerUrl?: string;
+    profileMusic?: import('./types').ProfileMusic | null;
+  }) => Promise<boolean>;
 }
 
 const StoreContext = createContext<StoreValue | undefined>(undefined);
@@ -450,6 +465,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             description: input.description.trim(),
             category: input.category,
             thumb: input.thumb,
+            ...(input.thumbBase64 ? { thumbBase64: input.thumbBase64, thumbMime: input.thumbMime } : {}),
             duration: input.type === 'image' ? 0 : input.duration,
             ...(input.fileBase64 ? { fileBase64: input.fileBase64, mimeType: input.mimeType, fileName: input.fileName } : {}),
           },
@@ -615,7 +631,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const updateMe = useCallback(
-    async (input: { name?: string; location?: string; bio?: LText; color?: string }): Promise<boolean> => {
+    async (input: {
+      name?: string;
+      location?: string;
+      bio?: LText;
+      color?: string;
+      tagline?: string;
+      avatarBase64?: string;
+      avatarMime?: string;
+      avatarUrl?: string;
+      bannerBase64?: string;
+      bannerMime?: string;
+      bannerUrl?: string;
+      profileMusic?: import('./types').ProfileMusic | null;
+    }): Promise<boolean> => {
       if (!requireAuth()) return false;
       const payload = await runMutation(() => apiRequest('/users/me', { method: 'PATCH', body: input }));
       if (!payload) return false;

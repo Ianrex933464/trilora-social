@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { assetUrl } from '../api';
 import { useStore } from '../store';
 import type { User } from '../types';
 import { Icon } from './Icons';
@@ -23,7 +24,7 @@ export function Avatar({ user, size = 28, className = '' }: { user: User; size?:
       title={user.name}
       aria-hidden="true"
     >
-      {initials(user.name)}
+      {user.avatarUrl ? <img src={assetUrl(user.avatarUrl)} alt="" className="avatar-img" /> : initials(user.name)}
     </span>
   );
 }
@@ -72,16 +73,13 @@ export function PixelPal({ variant = 'green' }: { variant?: 'green' | 'pink' | '
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <a className={`logo ${compact ? 'logo-compact' : ''}`} href="#/" aria-label="TRILORA — home">
-      <span className="logo-mark" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="logo-word">
-        <span className="logo-trilo">trilo</span>
-        <span className="logo-ra">ra</span>
-        <span className="logo-dot">.ro</span>
-      </span>
+      <img
+        className="logo-img"
+        src="images/trilora-logo.png"
+        alt="TRILORA"
+        width={compact ? 85 : 123}
+        height={compact ? 32 : 46}
+      />
     </a>
   );
 }

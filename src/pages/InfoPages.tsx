@@ -120,8 +120,8 @@ const FAQ: FaqSection[] = [
       {
         q: { en: 'What can I upload?', ro: 'Ce pot încărca?' },
         a: {
-          en: 'You can publish three types of content: video, music and images. The website upload form asks for a type, title, description, category, duration for video or music, and a cover image. The API and mobile app also accept real files up to 6 MB: JPEG, PNG, WebP or GIF for images; MP3, M4A, OGG or WAV for music; MP4 or WebM for video.',
-          ro: 'Poți publica trei tipuri de conținut: video, muzică și imagini. Formularul de pe site cere tipul, titlul, descrierea, categoria, durata pentru video sau muzică și o imagine de copertă. API-ul și aplicația mobilă acceptă și fișiere reale de până la 6 MB: JPEG, PNG, WebP sau GIF pentru imagini; MP3, M4A, OGG sau WAV pentru muzică; MP4 sau WebM pentru video.',
+          en: 'You can publish three types of content: video, music and images. The website upload form asks for a type, title, description, category, duration for video or music, and a cover image. The API and mobile app also accept real files: JPEG, PNG, WebP or GIF for images, MP3, M4A, OGG or WAV for music (up to 6 MB); MP4 or WebM for video (up to 200 MB or 30 minutes of playback).',
+          ro: 'Poți publica trei tipuri de conținut: video, muzică și imagini. Formularul de pe site cere tipul, titlul, descrierea, categoria, durata pentru video sau muzică și o imagine de copertă. API-ul și aplicația mobilă acceptă și fișiere reale: JPEG, PNG, WebP sau GIF pentru imagini, MP3, M4A, OGG sau WAV pentru muzică (până la 6 MB); MP4 sau WebM pentru video (până la 200 MB sau 30 de minute de redare).',
         },
       },
       {
@@ -201,6 +201,13 @@ const FAQ: FaqSection[] = [
           ro: 'Clopoțelul arată încărcări, comentarii, urmăritori noi și mesaje noi. Apasă „Marchează toate citite” ca să golești contorul sau deschide o notificare ca să mergi la pagina ei.',
         },
       },
+      {
+        q: { en: 'How does the profile song work? Do I need Spotify or Deezer Premium?', ro: 'Cum funcționează melodia de profil? Am nevoie de Spotify sau Deezer Premium?' },
+        a: {
+          en: 'No subscription is needed. Open ACCOUNT, find “Profile song” and paste a Spotify link, a Deezer link or type the song name. The server finds the track on Deezer and stores a free 30-second preview on your profile. When another member opens your profile (on the website, in a mobile app or in the TV app), the preview plays automatically. The full song is not copied or unlocked; it stays on Spotify or Deezer. Previews are public and licensed for sharing through Deezer.',
+          ro: 'Nu este nevoie de abonament. Deschide CONT și găsește „Melodia profilului”, apoi lipește un link Spotify, un link Deezer sau scrie numele melodiei. Serverul găsește piesa pe Deezer și salvează pe profilul tău previzualizarea gratuită de 30 de secunde. Când alt membru deschide profilul tău (pe site, în aplicația de telefon sau în aplicația de TV), previzualizarea pornește automat. Melodia completă nu este copiată sau deblocată; rămâne pe Spotify sau Deezer. Previzualizările sunt publice și permise pentru distribuire prin Deezer.',
+        },
+      },
     ],
   },
   {
@@ -223,10 +230,10 @@ const FAQ: FaqSection[] = [
         },
       },
       {
-        q: { en: 'How do I install TRILORA on a Samsung Smart TV from 2013?', ro: 'Cum instalez TRILORA pe un Samsung Smart TV din 2013?' },
+        q: { en: 'How do I install TRILORA on a Smart TV (Samsung Orsay, Samsung Tizen, Android TV)?', ro: 'Cum instalez TRILORA pe un Smart TV (Samsung Orsay, Samsung Tizen, Android TV)?' },
         a: {
-          en: 'Open the DOWNLOADS tab and download TRILORA_USB.zip. Format a USB flash drive as FAT32 and extract the ZIP to the USB root; the TRILORA folder must be at the root. On the TV, open Smart Hub → Apps → More Apps, insert the USB stick and select TRILORA. The USB stick is only for the app; the TV connects to the TRILORA server for videos, music and images. USB loading is not an official Samsung install path, so some firmware versions may not show the app. Only 2013 F-series (Orsay) TVs are supported.',
-          ro: 'Deschide tabul DESCĂRCĂRI și descarcă TRILORA_USB.zip. Formatează un stick USB ca FAT32 și extrage arhiva ZIP în rădăcina stickului; folderul TRILORA trebuie să fie în rădăcină. Pe televizor, deschide Smart Hub → Apps → More Apps, introdu stickul USB și alege TRILORA. Stickul USB este doar pentru aplicație; televizorul se conectează la serverul TRILORA pentru videoclipuri, muzică și imagini. Încărcarea de pe USB nu este o metodă oficială Samsung, deci unele versiuni de firmware pot să nu afișeze aplicația. Sunt acceptate doar televizoarele F-series Orsay din 2013.',
+          en: 'Open the DOWNLOADS tab and use the TRILORA for Smart TV box. It has three packages with the same interface: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extract it to the root of a FAT32 USB stick and open TRILORA from Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 and newer): TRILORA_TIZEN_USB.zip or TRILORA-Tizen-2.0.0.wgt. Copy the USB package to a FAT32 stick, turn on Developer Mode on the TV (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → reboot) and open TRILORA from Apps. Samsung does not officially install .wgt files from USB: many 2015–2019 models load the userwidget folder, newer models may refuse it. The .wgt is unsigned; sign it in Tizen Studio Certificate Manager to install it with Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.0.0.apk, install it with Send Files to TV or adb install. The USB stick is only for the app; videos, music, images and the profile song come from the TRILORA server. None of the TV packages has been run on TV hardware in the build environment.',
+          ro: 'Deschide tabul DESCĂRCĂRI și folosește caseta TRILORA pentru Smart TV. Are trei pachete cu aceeași interfață: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extrage-l în rădăcina unui stick USB FAT32 și deschide TRILORA din Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 și mai noi): TRILORA_TIZEN_USB.zip sau TRILORA-Tizen-2.0.0.wgt. Copiază pachetul USB pe un stick FAT32, pornește Developer Mode pe televizor (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → repornește) și deschide TRILORA din Apps. Samsung nu instalează oficial fișiere .wgt de pe USB: multe modele din 2015–2019 încarcă folderul userwidget, modelele mai noi îl pot refuza. Fișierul .wgt nu este semnat; semnează-l în Tizen Studio Certificate Manager ca să îl instalezi prin Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.0.0.apk, instalează-l cu Send Files to TV sau adb install. Stickul USB este doar pentru aplicație; videoclipurile, muzica, imaginile și melodia de profil vin de pe serverul TRILORA. Niciun pachet TV nu a fost rulat pe un televizor real în mediul de compilare.',
         },
       },
       {
@@ -512,8 +519,8 @@ function PlatformCard({
       <p className="download-lead">
         {isAndroid
           ? locale === 'en'
-            ? 'The native TRILORA Android application. It uses the same TRILORA accounts, uploads, likes, comments and follows as this website. Messaging, groups, notifications and full account tools stay on the website with the same account.'
-            : 'Aplicația nativă TRILORA pentru Android. Folosește aceleași conturi TRILORA, încărcări, aprecieri, comentarii și urmăriri ca acest site. Mesageria, grupurile, notificările și instrumentele complete de cont rămân pe site cu același cont.'
+            ? 'The native TRILORA Android application. It uses the same TRILORA accounts, uploads, likes, comments, follows and profile song as this website. Image posts show the whole picture; tap an image for the full-screen viewer. Messaging, groups, notifications and full account tools stay on the website with the same account.'
+            : 'Aplicația nativă TRILORA pentru Android. Folosește aceleași conturi TRILORA, încărcări, aprecieri, comentarii, urmăriri și melodia de profil ca acest site. Imaginile se văd întregi; atinge o imagine pentru vizualizatorul pe tot ecranul. Mesageria, grupurile, notificările și instrumentele complete de cont rămân pe site cu același cont.'
           : locale === 'en'
             ? 'The iOS 5+ Objective-C edition is built from source for older iPhones and iPads. A signed IPA is only offered here when a valid, tested file exists.'
             : 'Ediția iOS 5+ în Objective-C se compilează din sursă pentru iPhone și iPad mai vechi. Un IPA semnat este oferit aici doar când există un fișier valid și testat.'}
@@ -733,75 +740,215 @@ function WindowsCard({ entry, locale }: { entry: ReleaseEntry | null; locale: Lo
   );
 }
 
-export // Samsung Smart TV 2013 (Orsay) USB package. Keep this in sync with
-// smart-tv/samsung-2013/config.xml, dist/TRILORA_USB.zip and
-// public/downloads/TRILORA_USB.zip.
-const SMART_TV_PACKAGE = {
-  version: '1.1.0',
-  fileName: 'TRILORA_USB.zip',
-  sizeBytes: 261204,
-  sha256: '657c4853b164750b381018df32663ea4251e9fc2f4da0f010481b57d5f084499',
-  releasedAt: '2026-12-26',
-  href: 'downloads/TRILORA_USB.zip',
-  guide: 'https://github.com/Ianrex933464/trilora-social/blob/main/smart-tv/samsung-2013/docs/TUTORIAL.md',
+export // TRILORA TV packages. One shared TV app (HTML/CSS/ES5) is packaged for
+// three platforms. Keep versions, sizes and hashes in sync with:
+//   smart-tv/samsung-2013/dist/TRILORA_USB.zip       -> public/downloads/TRILORA_USB.zip
+//   smart-tv/tizen/dist/TRILORA-Tizen-2.0.0.wgt       -> public/downloads/
+//   smart-tv/tizen/dist/TRILORA_TIZEN_USB.zip         -> public/downloads/
+//   dist/androidtv/trilora-androidtv-1.0.0.apk        -> public/downloads/
+const TV_PACKAGES = {
+  orsay: {
+    version: '2.0.0',
+    releasedAt: '2026-12-27',
+    files: [
+      {
+        fileName: 'TRILORA_USB.zip',
+        sizeBytes: 276757,
+        sha256: 'f89fb31813dc463377ac971705b11dd5000367b7a6eaa8ca82388c93d50d0d8f',
+        href: 'downloads/TRILORA_USB.zip',
+      },
+    ],
+    guide: 'https://github.com/Ianrex933464/trilora-social/blob/main/smart-tv/samsung-2013/docs/TUTORIAL.md',
+  },
+  tizen: {
+    version: '2.0.0',
+    releasedAt: '2026-12-27',
+    files: [
+      {
+        fileName: 'TRILORA_TIZEN_USB.zip',
+        sizeBytes: 234026,
+        sha256: '14d0ce44c0b2dff292ecc8d21c2f2a0d4be206298b62904eede6f12991374402',
+        href: 'downloads/TRILORA_TIZEN_USB.zip',
+      },
+      {
+        fileName: 'TRILORA-Tizen-2.0.0.wgt',
+        sizeBytes: 113654,
+        sha256: '49050259ff53cbeefdf5a5626ab0f9cd3694b35948929510f96fcc5d34be2133',
+        href: 'downloads/TRILORA-Tizen-2.0.0.wgt',
+      },
+    ],
+    guide: 'tizen-usb-tutorial.html',
+  },
+  androidTv: {
+    version: '1.0.0',
+    releasedAt: '2026-12-27',
+    files: [
+      {
+        fileName: 'trilora-androidtv-1.0.0.apk',
+        sizeBytes: 157147,
+        sha256: '4f2110669b56be7e79470da7b5bb3884332b836ec936d13f91d61f68b79507a8',
+        href: 'downloads/trilora-androidtv-1.0.0.apk',
+      },
+    ],
+  },
 };
 
+type TvFile = { fileName: string; sizeBytes: number; sha256: string; href: string };
+
+function TvPlatformBlock({
+  locale,
+  title,
+  badge,
+  systems,
+  files,
+  steps,
+  notes,
+}: {
+  locale: Locale;
+  title: string;
+  badge: string;
+  systems: string;
+  files: TvFile[];
+  steps: string[];
+  notes: ReactNode[];
+}) {
+  return (
+    <div className="tv-block">
+      <div className="tv-block-head">
+        <h3>{title}</h3>
+        <span className="release-version">{badge}</span>
+      </div>
+      <p className="tv-block-systems">{systems}</p>
+      <div className="tv-block-files">
+        {files.map((file, index) => (
+          <div className="tv-file" key={file.fileName}>
+            <a className="btn btn-pink tv-download-button" href={file.href} download>
+              <Icon name="upload" size={13} />
+              {index === 0
+                ? (locale === 'en' ? 'Download package' : 'Descarcă pachetul')
+                : (locale === 'en' ? 'Download WGT' : 'Descarcă WGT')}
+            </a>
+            <span>{file.fileName} · {formatBytes(file.sizeBytes, locale)}</span>
+            <code className="release-hash">{file.sha256}</code>
+          </div>
+        ))}
+      </div>
+      <ol className="tv-steps">
+        {steps.map((step) => <li key={step}>{step}</li>)}
+      </ol>
+      <ul className="tv-notes">
+        {notes.map((note, index) => <li key={index}>{note}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 function SmartTvCard({ locale }: { locale: Locale }) {
+  const en = locale === 'en';
   return (
     <section className="info-card download-card download-smarttv">
       <div className="download-card-head">
         <div className="info-card-head">
           <span className="info-card-icon"><Icon name="video" size={18} /></span>
           <div>
-            <h2>{locale === 'en' ? 'TRILORA for Samsung Smart TV (2013)' : 'TRILORA pentru Samsung Smart TV (2013)'}</h2>
+            <h2>{en ? 'TRILORA for Smart TV (all TV versions in one box)' : 'TRILORA pentru Smart TV (toate versiunile TV într-o casetă)'}</h2>
             <span className="release-state is-ready">
-              {locale === 'en' ? 'USB package available' : 'Pachet USB disponibil'}
+              Samsung Orsay · Samsung Tizen · Android TV
             </span>
           </div>
         </div>
-        <span className="release-version">v{SMART_TV_PACKAGE.version}</span>
+        <span className="release-version">v{TV_PACKAGES.orsay.version}</span>
       </div>
 
       <p className="download-lead">
-        {locale === 'en'
-          ? 'For 2013 Samsung Smart TV F-series models (Orsay platform). Copy the package to a FAT32 USB stick, insert it in the TV and open TRILORA from Smart Hub. The USB stick is only for the app; videos, music and images come from the TRILORA server.'
-          : 'Pentru televizoarele Samsung Smart TV F-series din 2013 (platforma Orsay). Copiază pachetul pe un stick USB FAT32, introdu-l în televizor și deschide TRILORA din Smart Hub. Stickul USB este doar pentru aplicație; videoclipurile, muzica și imaginile vin de pe serverul TRILORA.'}
+        {en
+          ? 'One TRILORA TV app for every TV system: the exact same interface (after the 2009 Samsung Orsay 2013 layout) on Samsung Orsay 2013, Samsung Tizen and Android TV. Video, Muzică, Imagini, Profil and Caută, with remote-control navigation. Profile song: add a song from Spotify or Deezer without a subscription (free 30-second Deezer preview) and it plays automatically when someone opens your profile. Comments: press DOWN in the player or ENTER in the image viewer to read and write comments on every video, music track and image.'
+          : 'O singură aplicație TRILORA pentru televizor, pentru toate sistemele: exact aceeași interfață (după aspectul Samsung Orsay 2013 din 2009) pe Samsung Orsay 2013, Samsung Tizen și Android TV. Video, Muzică, Imagini, Profil și Caută, cu navigare de pe telecomandă. Melodia de profil: adaugi o melodie de pe Spotify sau Deezer fără abonament (previzualizare gratuită Deezer de 30 de secunde) și pornește automat când cineva îți deschide profilul. Comentarii: apasă JOS în player sau ENTER în vizualizatorul de imagini ca să citești și să scrii comentarii la fiecare video, piesă și imagine.'}
       </p>
 
-      <div className="download-cta">
-        <a className="btn btn-pink btn-big download-button" href={SMART_TV_PACKAGE.href} download>
-          <Icon name="upload" size={15} />
-          {locale === 'en' ? 'Download USB package (ZIP)' : 'Descarcă pachetul USB (ZIP)'}
-        </a>
-        <span>{SMART_TV_PACKAGE.fileName} · {formatBytes(SMART_TV_PACKAGE.sizeBytes, locale)}</span>
-      </div>
+      <TvPlatformBlock
+        locale={locale}
+        title="Samsung Smart TV 2013 (Orsay, F-series) — USB"
+        badge={`v${TV_PACKAGES.orsay.version}`}
+        systems={en ? '2013 F-series Orsay only · FAT32 USB flash drive' : 'Doar F-series Orsay 2013 · stick USB FAT32'}
+        files={TV_PACKAGES.orsay.files}
+        steps={en
+          ? [
+              'Format a USB flash drive as FAT32.',
+              'Extract TRILORA_USB.zip to the USB root. The folder TRILORA must be at the root.',
+              'On the TV: Smart Hub → Apps → More Apps. Insert the USB stick and open TRILORA.',
+            ]
+          : [
+              'Formatează un stick USB ca FAT32.',
+              'Extrage TRILORA_USB.zip în rădăcina stickului. Folderul TRILORA trebuie să fie în rădăcină.',
+              'Pe televizor: Smart Hub → Apps → More Apps. Introdu stickul USB și deschide TRILORA.',
+            ]}
+        notes={[
+          en ? 'USB loading is not an official Samsung install path; some firmware versions may not show the app. No root or firmware change is used.' : 'Încărcarea de pe USB nu este o metodă oficială Samsung; unele versiuni de firmware pot să nu afișeze aplicația. Nu se folosește root sau modificarea firmware-ului.',
+          en ? 'Version 2.0.0 adds Profil (sign in, profile song, members), the comments panel (DOWN in the player, ENTER in the image viewer) and the same interface as Tizen and Android TV.' : 'Versiunea 2.0.0 adaugă Profil (intrare în cont, melodia profilului, membri), panoul de comentarii (JOS în player, ENTER în vizualizatorul de imagini) și aceeași interfață ca Tizen și Android TV.',
+          <a key="guide" href={TV_PACKAGES.orsay.guide} target="_blank" rel="noreferrer">{en ? 'Open the Orsay USB tutorial (pictures)' : 'Deschide tutorialul USB Orsay (cu poze)'}</a>,
+        ]}
+      />
+
+      <TvPlatformBlock
+        locale={locale}
+        title={en ? 'Samsung Tizen Smart TV (2015 and newer) — USB / Tizen Studio' : 'Samsung Tizen Smart TV (2015 și mai noi) — USB / Tizen Studio'}
+        badge={`v${TV_PACKAGES.tizen.version}`}
+        systems={en ? 'Tizen 2.3+ (2015–newest models) · same UI as Orsay 2013 · one package for every Tizen TV' : 'Tizen 2.3+ (modele 2015–cele mai noi) · aceeași interfață ca Orsay 2013 · un pachet pentru orice TV Tizen'}
+        files={TV_PACKAGES.tizen.files}
+        steps={en
+          ? [
+              'Format a USB flash drive as FAT32 and extract all contents of TRILORA_TIZEN_USB.zip to the USB root. The USB root must contain userwidget/TRILORA/index.html, TRILORA.wgt, docs and START_HERE.txt — not an extra folder.',
+              'On the TV: Smart Hub → Apps → press 1 2 3 4 5 → Developer Mode = On → reboot the TV. Keep Developer Mode on.',
+              'Insert the USB stick, open Apps / My Apps, wait 10–30 seconds, select TRILORA and press Enter.',
+              'If TRILORA does not appear: check the folder structure and FAT32 format, reboot the TV with the stick inserted, try another USB port.',
+              'If your TV does not load the USB folder, sign the WGT in Tizen Studio (Certificate Manager) and run: tizen install -n TRILORA-Tizen-2.0.0.wgt -t <TV-name> with the TV in Developer Mode.',
+            ]
+          : [
+              'Formatează un stick USB ca FAT32 și extrage tot conținutul arhivei TRILORA_TIZEN_USB.zip în rădăcina stickului. În rădăcină trebuie să fie userwidget/TRILORA/index.html, TRILORA.wgt, docs și START_HERE.txt — nu într-un folder în plus.',
+              'Pe televizor: Smart Hub → Apps → apasă 1 2 3 4 5 → Developer Mode = On → repornește televizorul. Lasă Developer Mode pornit.',
+              'Introdu stickul USB, deschide Apps / My Apps, așteaptă 10–30 de secunde, alege TRILORA și apasă Enter.',
+              'Dacă TRILORA nu apare: verifică structura folderelor și formatul FAT32, repornește televizorul cu stickul introdus, încearcă alt port USB.',
+              'Dacă televizorul nu încarcă folderul de pe USB, semnează WGT în Tizen Studio (Certificate Manager) și rulează: tizen install -n TRILORA-Tizen-2.0.0.wgt -t <nume-TV> cu televizorul în Developer Mode.',
+            ]}
+        notes={[
+          en ? 'Samsung does not officially allow installing a .wgt from USB. The userwidget folder loads on many 2015–2019 Tizen TVs in Developer Mode, not on every model or firmware.' : 'Samsung nu permite oficial instalarea unui .wgt de pe USB. Folderul userwidget se încarcă pe multe televizoare Tizen din 2015–2019 în Developer Mode, nu pe orice model sau firmware.',
+          en ? 'The WGT in this box is not signed (no Tizen certificate exists in this build). Tizen TVs require a Tizen/Samsung signature; Tizen Studio signs it.' : 'Fișierul WGT din această casetă nu este semnat (nu există certificat Tizen în această compilare). Televizoarele Tizen cer o semnătură Tizen/Samsung; Tizen Studio îl semnează.',
+          en ? 'Some 2020+ Tizen TVs block developer sideloading. There you can open the TRILORA website with TizenBrew or Media Station X from the Samsung store.' : 'Unele televizoare Tizen din 2020+ blochează instalarea din developer mode. Acolo poți deschide site-ul TRILORA cu TizenBrew sau Media Station X din magazinul Samsung.',
+          en ? 'Not tested on a real Tizen TV (no TV, emulator or Tizen Studio was available here).' : 'Netestat pe un televizor Tizen real (nu a fost disponibil niciun TV, emulator sau Tizen Studio aici).',
+          <a key="guide" href={TV_PACKAGES.tizen.guide}>{en ? 'Open the Tizen USB tutorial (step by step)' : 'Deschide tutorialul USB Tizen (pas cu pas)'}</a>,
+        ]}
+      />
+
+      <TvPlatformBlock
+        locale={locale}
+        title={en ? 'Android TV (5.0 and newer) — APK' : 'Android TV (5.0 și mai noi) — APK'}
+        badge={`v${TV_PACKAGES.androidTv.version}`}
+        systems={en ? 'Android TV 5.0+ (API 21+) · remote control · 1:1 UI identical to Tizen and Orsay' : 'Android TV 5.0+ (API 21+) · telecomandă · interfață 1:1 identică cu Tizen și Orsay'}
+        files={TV_PACKAGES.androidTv.files}
+        steps={en
+          ? [
+              'Copy trilora-androidtv-1.0.0.apk to the TV (Send Files to TV, Downloader) or run adb install trilora-androidtv-1.0.0.apk.',
+              'Allow installation from unknown sources if Android TV asks.',
+              'Open TRILORA from the Android TV home screen. Use the remote arrows, OK/Enter and Back.',
+            ]
+          : [
+              'Copiază trilora-androidtv-1.0.0.apk pe televizor (Send Files to TV, Downloader) sau rulează adb install trilora-androidtv-1.0.0.apk.',
+              'Permite instalarea din surse necunoscute dacă Android TV întreabă.',
+              'Deschide TRILORA din ecranul principal Android TV. Folosește săgețile telecomenzii, OK/Enter și Back.',
+            ]}
+        notes={[
+          en ? 'The APK uses the same HTML/CSS/JS files as the Tizen and Orsay packages inside an Android WebView, so the interface is 1:1.' : 'APK-ul folosește aceleași fișiere HTML/CSS/JS ca pachetele Tizen și Orsay într-un WebView Android, deci interfața este 1:1.',
+          en ? 'Signed with a development key. Sideloading works without an APK store; Google Play is not used. Not tested on a real Android TV device or emulator.' : 'Semnat cu o cheie de dezvoltare. Instalarea directă funcționează fără magazin de aplicații; Google Play nu este folosit. Netestat pe un dispozitiv Android TV real sau emulator.',
+        ]}
+      />
 
       <dl className="release-facts">
-        <ReleaseRow label={locale === 'en' ? 'Application version' : 'Versiunea aplicației'}>{SMART_TV_PACKAGE.version}</ReleaseRow>
-        <ReleaseRow label={locale === 'en' ? 'File' : 'Fișier'}>{SMART_TV_PACKAGE.fileName}</ReleaseRow>
-        <ReleaseRow label={locale === 'en' ? 'File size' : 'Mărimea fișierului'}>{formatBytes(SMART_TV_PACKAGE.sizeBytes, locale)}</ReleaseRow>
-        <ReleaseRow label={locale === 'en' ? 'Release date' : 'Data lansării'}>{formatReleaseDate(SMART_TV_PACKAGE.releasedAt, locale)}</ReleaseRow>
-        <ReleaseRow label={locale === 'en' ? 'Supported systems' : 'Sisteme acceptate'}>{locale === 'en' ? 'Samsung Smart TV 2013 F-series (Orsay), USB flash drive (FAT32)' : 'Samsung Smart TV 2013 F-series (Orsay), stick USB (FAT32)'}</ReleaseRow>
-        <ReleaseRow label="SHA-256"><code className="release-hash">{SMART_TV_PACKAGE.sha256}</code></ReleaseRow>
+        <ReleaseRow label={en ? 'UI files' : 'Fișiere interfață'}>{en ? 'Identical HTML/CSS/ES5 JavaScript source in all three TV packages' : 'Aceleași fișiere sursă HTML/CSS/ES5 JavaScript în toate cele trei pachete TV'}</ReleaseRow>
+        <ReleaseRow label={en ? 'Profile music' : 'Muzică de profil'}>{en ? 'Spotify or Deezer link / name → free 30-second Deezer preview, no subscription' : 'Link sau nume Spotify ori Deezer → previzualizare Deezer gratuită de 30 de secunde, fără abonament'}</ReleaseRow>
+        <ReleaseRow label={en ? 'Release date' : 'Data lansării'}>{formatReleaseDate(TV_PACKAGES.orsay.releasedAt, locale)}</ReleaseRow>
+        <ReleaseRow label={en ? 'Verification status' : 'Stare verificare'}>{en ? 'Packages built, JavaScript syntax checked, Android APK signature verified; no TV hardware or emulator was available, so TV playback and installation are unverified' : 'Pachete compilate, sintaxa JavaScript verificată, semnătura APK Android verificată; nu au fost disponibile televizoare sau emulator, deci instalarea și redarea pe TV sunt neverificate'}</ReleaseRow>
       </dl>
-
-      <div className="download-instructions">
-        <h3>{locale === 'en' ? 'Installation' : 'Instalare'}</h3>
-        <ol>
-          <li>{locale === 'en' ? 'Format a USB flash drive as FAT32.' : 'Formatează un stick USB ca FAT32.'}</li>
-          <li>{locale === 'en' ? 'Extract the ZIP to the USB root. The folder TRILORA must be at the root.' : 'Extrage arhiva ZIP în rădăcina stickului. Folderul TRILORA trebuie să fie în rădăcină.'}</li>
-          <li>{locale === 'en' ? 'On the TV: Smart Hub → Apps → More Apps. Insert the USB stick and open TRILORA.' : 'Pe televizor: Smart Hub → Apps → More Apps. Introdu stickul USB și deschide TRILORA.'}</li>
-        </ol>
-      </div>
-
-      <div className="signing-note">
-        <h3>{locale === 'en' ? 'Good to know' : 'De știut'}</h3>
-        <ul>
-          <li>{locale === 'en' ? 'Only 2013 F-series Orsay TVs are supported. Tizen TVs (2015 and newer) use other apps.' : 'Sunt acceptate doar televizoarele F-series Orsay din 2013. Televizoarele Tizen (2015 și mai noi) folosesc alte aplicații.'}</li>
-          <li>{locale === 'en' ? 'USB loading is not an official Samsung install path. Some firmware versions may not load the app. No root or firmware change is used.' : 'Încărcarea de pe USB nu este o metodă oficială Samsung. Unele versiuni de firmware pot să nu încarce aplicația. Nu se folosește root sau modificarea firmware-ului.'}</li>
-          <li><a href={SMART_TV_PACKAGE.guide} target="_blank" rel="noreferrer">{locale === 'en' ? 'Open the USB tutorial (pictures)' : 'Deschide tutorialul USB (cu poze)'}</a></li>
-        </ul>
-      </div>
     </section>
   );
 }
@@ -838,7 +985,7 @@ export function DownloadsPage() {
       <InfoHero
         title={locale === 'en' ? 'Download TRILORA' : 'Descarcă TRILORA'}
         kicker={<><a href="#/">{t('nav.home')}</a><span aria-hidden="true">/</span><span>{t('topnav.downloads')}</span></>}
-        subtitle={locale === 'en' ? 'Official applications for Android, iOS, Windows and 2013 Samsung Smart TV (USB). A download button appears only when a valid build is published on this server.' : 'Aplicațiile oficiale pentru Android, iOS, Windows și Samsung Smart TV 2013 (USB). Un buton de descărcare apare doar când pe acest server este publicată o versiune validă.'}
+        subtitle={locale === 'en' ? 'Official applications for Android, iOS, Windows and Smart TV (Samsung Orsay 2013, Samsung Tizen, Android TV). A download button appears only when a valid build is published on this server.' : 'Aplicațiile oficiale pentru Android, iOS, Windows și Smart TV (Samsung Orsay 2013, Samsung Tizen, Android TV). Un buton de descărcare apare doar când pe acest server este publicată o versiune validă.'}
         icon="globe"
         variant="green"
       />

@@ -4,6 +4,36 @@ import { navigate } from '../router';
 import { useStore } from '../store';
 import { Icon } from '../components/Icons';
 import { Avatar, PixelPal } from '../components/ui';
+import { ProfileMusicEditor } from '../components/ProfileMusic';
+import { assetUrl } from '../api';
+
+function readImageFile(file: File, maxW: number, maxH: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('image'));
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('canvas'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 const AVATAR_COLORS = ['#d3006d', '#7da51c', '#1468a3', '#d66b00', '#5b3f99', '#b02a37', '#2b8a78', '#c2417a', '#3d6fb5', '#8a6d1f'];
 
@@ -484,7 +514,20 @@ function AccountDashboardView({
   verifyNotice: string | null;
   verifyEmail: (token: string) => Promise<string | null>;
   resendVerification: () => Promise<{ token?: string; error?: string }>;
-  updateMe: (input: { name?: string; location?: string; bio?: { en: string; ro: string }; color?: string }) => Promise<boolean>;
+  updateMe: (input: {
+    name?: string;
+    location?: string;
+    bio?: { en: string; ro: string };
+    color?: string;
+    tagline?: string;
+    avatarBase64?: string;
+    avatarMime?: string;
+    avatarUrl?: string;
+    bannerBase64?: string;
+    bannerMime?: string;
+    bannerUrl?: string;
+    profileMusic?: import('../types').ProfileMusic | null;
+  }) => Promise<boolean>;
   logout: () => void;
   t: (key: Parameters<ReturnType<typeof useStore>['t']>[0], vars?: Record<string, string | number>) => string;
   tx: (en: string, ro: string) => string;
@@ -499,6 +542,12 @@ function AccountDashboardView({
   const [bioEn, setBioEn] = useState(user.bio.en);
   const [bioRo, setBioRo] = useState(user.bio.ro);
   const [color, setColor] = useState(user.color || AVATAR_COLORS[0]);
+  const [tagline, setTagline] = useState(user.tagline || '');
+  const [avatarData, setAvatarData] = useState<string | null>(null);
+  const [avatarRemove, setAvatarRemove] = useState(false);
+  const [bannerData, setBannerData] = useState<string | null>(null);
+  const [bannerRemove, setBannerRemove] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -512,7 +561,12 @@ function AccountDashboardView({
     setBioEn(user.bio.en);
     setBioRo(user.bio.ro);
     setColor(user.color || AVATAR_COLORS[0]);
-  }, [user.id, user.name, user.location, user.bio.en, user.bio.ro, user.color]);
+    setTagline(user.tagline || '');
+    setAvatarData(null);
+    setAvatarRemove(false);
+    setBannerData(null);
+    setBannerRemove(false);
+  }, [user.id, user.name, user.location, user.bio.en, user.bio.ro, user.color, user.tagline, user.avatarUrl, user.bannerUrl]);
 
   const verified = Boolean(user.verified);
 
@@ -550,10 +604,75 @@ function AccountDashboardView({
       return;
     }
     setProfileBusy(true);
-    const ok = await updateMe({ name: name.trim(), location: location.trim(), bio: { en: bioEn.trim(), ro: bioRo.trim() }, color });
+    const payload: Parameters<typeof updateMe>[0] = {
+      name: name.trim(),
+      location: location.trim(),
+      bio: { en: bioEn.trim(), ro: bioRo.trim() },
+      color,
+      tagline: tagline.trim(),
+    };
+    if (avatarData) {
+      payload.avatarBase64 = avatarData;
+      payload.avatarMime = 'image/jpeg';
+    } else if (avatarRemove) {
+      payload.avatarUrl = '';
+    }
+    if (bannerData) {
+      payload.bannerBase64 = bannerData;
+      payload.bannerMime = 'image/jpeg';
+    } else if (bannerRemove) {
+      payload.bannerUrl = '';
+    }
+    const ok = await updateMe(payload);
     setProfileBusy(false);
-    if (!ok) setProfileError(tx('Could not save the profile. Try again.', 'Profilul nu a putut fi salvat. Încearcă din nou.'));
+    if (!ok) {
+      setProfileError(tx('Could not save the profile. Try again.', 'Profilul nu a putut fi salvat. Încearcă din nou.'));
+      return;
+    }
+    setAvatarData(null);
+    setAvatarRemove(false);
+    setBannerData(null);
+    setBannerRemove(false);
   };
+
+  const pickAvatar = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileError(tx('Choose an image file for the profile photo.', 'Alege un fișier imagine pentru poza de profil.'));
+      return;
+    }
+    setProfileError(null);
+    setImageBusy(true);
+    try {
+      const dataUrl = await readImageFile(file, 400, 400);
+      setAvatarData(dataUrl);
+      setAvatarRemove(false);
+    } catch {
+      setProfileError(tx('The image could not be read.', 'Imaginea nu a putut fi citită.'));
+    }
+    setImageBusy(false);
+  };
+
+  const pickBanner = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileError(tx('Choose an image file for the cover.', 'Alege un fișier imagine pentru copertă.'));
+      return;
+    }
+    setProfileError(null);
+    setImageBusy(true);
+    try {
+      const dataUrl = await readImageFile(file, 1200, 400);
+      setBannerData(dataUrl);
+      setBannerRemove(false);
+    } catch {
+      setProfileError(tx('The image could not be read.', 'Imaginea nu a putut fi citită.'));
+    }
+    setImageBusy(false);
+  };
+
+  const avatarPreview = avatarData || (avatarRemove ? '' : user.avatarUrl || '');
+  const bannerPreview = bannerData || (bannerRemove ? '' : user.bannerUrl || '');
 
   return (
     <>
@@ -647,6 +766,49 @@ function AccountDashboardView({
                   <input id="profile-location" type="text" value={location} onChange={(event) => setLocation(event.target.value)} maxLength={60} />
                 </div>
               </div>
+              <div className="profile-customizer">
+                <div
+                  className="profile-customizer-cover"
+                  style={bannerPreview ? { backgroundImage: `url(${assetUrl(bannerPreview)})` } : { background: `linear-gradient(135deg, ${color}, #1b1e20)` }}
+                >
+                  {bannerPreview && avatarPreview && (
+                    <span className="profile-customizer-avatar">
+                      <Avatar user={{ ...user, avatarUrl: avatarPreview, color }} size={56} />
+                    </span>
+                  )}
+                </div>
+                <div className="profile-customizer-row">
+                  <div className="profile-customizer-photo">
+                    <Avatar user={{ ...user, avatarUrl: avatarPreview, color }} size={52} />
+                    <label className="btn btn-small btn-primary" htmlFor="profile-avatar-file">
+                      <Icon name="upload" size={12} /> {imageBusy ? tx('Working…', 'Se procesează…') : tx('Change photo', 'Schimbă poza')}
+                    </label>
+                    <input id="profile-avatar-file" className="sr-file" type="file" accept="image/*" onChange={(event) => { void pickAvatar(event.target.files?.[0]); event.target.value = ''; }} />
+                    {(avatarPreview || user.avatarUrl) && (
+                      <button type="button" className="btn btn-small btn-ghost" onClick={() => { setAvatarData(null); setAvatarRemove(true); }}>
+                        {tx('Remove photo', 'Șterge poza')}
+                      </button>
+                    )}
+                  </div>
+                  <div className="profile-customizer-banner-controls">
+                    <label htmlFor="profile-banner-file">{tx('Profile cover image', 'Imaginea de copertă')}</label>
+                    <div className="profile-customizer-buttons">
+                      <label className="btn btn-small btn-ghost" htmlFor="profile-banner-file">
+                        <Icon name="upload" size={12} /> {bannerPreview ? tx('Change cover', 'Schimbă coperta') : tx('Add cover', 'Adaugă copertă')}
+                      </label>
+                      <input id="profile-banner-file" className="sr-file" type="file" accept="image/*" onChange={(event) => { void pickBanner(event.target.files?.[0]); event.target.value = ''; }} />
+                      {(bannerPreview || user.bannerUrl) && (
+                        <button type="button" className="btn btn-small btn-ghost" onClick={() => { setBannerData(null); setBannerRemove(true); }}>
+                          {tx('Remove cover', 'Șterge coperta')}
+                        </button>
+                      )}
+                    </div>
+                    <label htmlFor="profile-tagline">{tx('Tagline (short text under your name)', 'Slogan (text scurt sub nume)')}</label>
+                    <input id="profile-tagline" type="text" value={tagline} onChange={(event) => setTagline(event.target.value)} maxLength={80} placeholder={tx('Example: music lover from Cluj', 'Exemplu: iubitor de muzică din Cluj')} />
+                  </div>
+                </div>
+                <p className="account-small">{tx('Photos are resized in your browser, then uploaded to your TRILORA account. Press “Save profile” to keep them.', 'Pozele sunt redimensionate în browser și încărcate în contul tău TRILORA. Apasă „Salvează profilul” pentru a le păstra.')}</p>
+              </div>
               <div className="form-row-2">
                 <div>
                   <label htmlFor="profile-bio-en">{tx('Bio (English)', 'Descriere (engleză)')}</label>
@@ -684,6 +846,13 @@ function AccountDashboardView({
             </form>
           </section>
 
+          <ProfileMusicEditor
+            current={user.profileMusic ?? null}
+            onSave={(music) => updateMe({ profileMusic: music })}
+            tx={tx}
+            locale={locale === 'ro' ? 'ro' : 'en'}
+          />
+
           {isAdmin && <AdminPanel tx={tx} />}
 
           <section className="info-card account-links-card">
@@ -693,7 +862,7 @@ function AccountDashboardView({
             </div>
             <div className="account-quick-links">
               <a href="#/faq"><Icon name="info" size={13} /> {tx('FAQ: accounts, uploads, apps and recovery', 'Întrebări frecvente: conturi, încărcări, aplicații și recuperare')}</a>
-              <a href="#/downloads"><Icon name="upload" size={13} /> {tx('Download TRILORA for Android and iOS', 'Descarcă TRILORA pentru Android și iOS')}</a>
+              <a href="#/downloads"><Icon name="upload" size={13} /> {tx('Download TRILORA for Android, iOS, Windows and Smart TV', 'Descarcă TRILORA pentru Android, iOS, Windows și Smart TV')}</a>
               <a href="#/rules"><Icon name="lock" size={13} /> {tx('Community rules and privacy', 'Regulile comunității și confidențialitate')}</a>
               <a href="#/messages"><Icon name="message" size={13} /> {tx('Open private messages', 'Deschide mesajele private')}</a>
             </div>
