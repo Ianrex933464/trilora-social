@@ -46,8 +46,8 @@ jobs:
           set -euo pipefail
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKM="$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -1)"
-          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null
-          "$SDKM" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0"
+          ( yes || true ) | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
       - name: Build Android APK
         env:
