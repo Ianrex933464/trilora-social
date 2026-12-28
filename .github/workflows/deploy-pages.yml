@@ -1,7 +1,7 @@
 name: Deploy website to GitHub Pages
 
-# Builds the website from this repository on every push to main, builds the
-# Android APK and Cydia repository, and deploys dist/web to GitHub Pages.
+# Builds the website and Cydia repository from this repository on every push
+# to main and deploys dist/web to GitHub Pages.
 on:
   push:
     branches: [main]
@@ -35,28 +35,6 @@ jobs:
       - name: Build website
         run: npm run build
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Android 34 platform and build tools
-        run: |
-          set -euo pipefail
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKM="$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -1)"
-          ( yes || true ) | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0" > /dev/null
-
-      - name: Build Android APK
-        env:
-          VERSION_NAME: 1.2.1
-          VERSION_CODE: '4'
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-          ANDROID_HOME: /usr/local/lib/android/sdk
-        run: bash apps/android/build.sh
-
       - name: Build Cydia repository and app bundle
         run: bash apps/cydia/build.sh
 
@@ -72,7 +50,6 @@ jobs:
           test -f dist/web/repo/debs/com.trilora.webclip_1.2.0_iphoneos-arm.deb
           test -f dist/web/repo/app/trilora-app.tar.gz
           test -f dist/web/images/mp3-thumbnail.jpg
-          test -f dist/web/downloads/trilora-android-1.2.1.apk
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
