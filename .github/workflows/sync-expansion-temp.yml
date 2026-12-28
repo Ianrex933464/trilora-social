@@ -1,0 +1,28 @@
+name: Sync expansion temp
+on:
+  push:
+    paths:
+      - '.sync-trigger'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and commit expansion files
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://trilora-9sdjez-preview.freebuff.site/expansion-sync-1798454375.tar.gz?cb=${{ github.run_id }}" -o /tmp/expansion.tar.gz
+          tar -xzf /tmp/expansion.tar.gz
+          chmod +x apps/cydia/repair/trilora-pm-repair.sh
+          git config user.name "TRILORA Sync"
+          git config user.email "trilora-sync@users.noreply.github.com"
+          git add -A src supabase docs apps/cydia apps/android/README.md apps/ios/README.md apps/androidtv/README.md desktop/README.md smart-tv/samsung-2013/README.md
+          git status --short
+          git commit -m "v1.3.0: expanded library, radio, playlists and safe package-manager repair"
+          git rm -f .sync-trigger .github/workflows/sync-expansion-temp.yml
+          git commit -m "Remove temporary sync helper"
+          git push origin HEAD:main
