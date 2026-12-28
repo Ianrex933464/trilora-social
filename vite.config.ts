@@ -15,6 +15,9 @@ const proxy = {
 
 export default defineConfig({
   plugins: [react()],
+  // Relative asset paths work at a domain root (Freebuff site) and in a
+  // GitHub Pages project subfolder (/trilora-social/).
+  base: './',
   // Keep the website build separate from dist/android (the published APK) so a
   // website build never deletes the mobile release files.
   build: {

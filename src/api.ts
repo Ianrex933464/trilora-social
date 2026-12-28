@@ -322,7 +322,11 @@ export async function gatewayMusic(params: { url?: string; q?: string; id?: numb
 export function assetUrl(path: string | undefined | null): string {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  if (path.startsWith('/')) return path.replace(/^\/+/, '');
+  const clean = path.replace(/^\.?\/+/, '');
+  // Public website files must stay relative to the current site folder, so the
+  // same build works at a domain root and on GitHub Pages (/trilora-social/).
+  if (/^(images|audio|downloads|repo)\//i.test(clean)) return clean;
+  if (path.startsWith('/')) return clean;
   return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
 }
 
@@ -651,31 +655,30 @@ function toReleaseEntry(row: ReleaseRow): ReleaseEntry {
   };
 }
 
-// Android 1.1.0 is published on this site (downloads/trilora-android-1.1.0.apk).
-// It adds the profile song, the full-screen image viewer and comments; the
-// download card uses this entry so the button always points to the new APK.
-const ANDROID_110: ReleaseEntry = {
+// Latest Android APK published on this site. The download card uses this entry
+// so the button always points to the current build.
+const ANDROID_CURRENT: ReleaseEntry = {
   platform: 'android',
   name: 'TRILORA for Android',
-  version: '1.1.0',
-  fileName: 'trilora-android-1.1.0.apk',
-  url: '/downloads/trilora-android-1.1.0.apk',
-  downloadUrl: '/downloads/trilora-android-1.1.0.apk',
+  version: '1.2.2',
+  fileName: 'trilora-android-1.2.2.apk',
+  url: '/downloads/trilora-android-1.2.2.apk',
+  downloadUrl: '/downloads/trilora-android-1.2.2.apk',
   minOs: 'Android 4.0 (API 14)+',
-  releasedAt: '2026-12-27',
-  sizeBytes: 121254,
-  sha256: '672db72a714031d5199f5d791966cdefc778f32cdf26315dea776bb9352b2134',
+  releasedAt: '2026-12-28',
+  sizeBytes: 174661,
+  sha256: '0269dd64f9dbcbc3ae92327ea4c628532179619e17fae90611448f658619aebf',
   available: true,
   extraDownloads: [],
   instructions: [
-    'Download trilora-android-1.1.0.apk from this page.',
+    'Download trilora-android-1.2.2.apk from this page.',
     'Open the file on the phone and allow installation from this source if Android asks.',
     'Sign in with the same TRILORA account you use on the website.',
   ],
   notes: [
-    'Profile song on every profile: a free 30-second Deezer preview starts when the profile opens. Choose a song by name or paste a Spotify / Deezer link.',
-    'Full image: image posts show the whole picture (never cropped). Tap an image to open the full-screen viewer.',
-    'Comments are on the media page, like, follow and upload.',
+    'Music player now plays real audio from the uploaded file. Demo tracks without a file play a bundled original demo track.',
+    'Video uploads up to 200 MB or 30 minutes, messaging, new logo and the classic feed layout.',
+    'MP3 thumbnail is the default cover for music and posts without a thumbnail.',
   ],
 };
 
@@ -683,8 +686,8 @@ async function fetchReleases(): Promise<ReleasesPayload> {
   const rows = await restGet<ReleaseRow[]>('/app_releases?select=*&order=released_at.desc.nullslast', false);
   const entries = (Array.isArray(rows) ? rows : []).map(toReleaseEntry);
   const oldAndroidIndex = entries.findIndex((entry) => entry.platform === 'android');
-  if (oldAndroidIndex >= 0) entries[oldAndroidIndex] = ANDROID_110;
-  else entries.unshift(ANDROID_110);
+  if (oldAndroidIndex >= 0) entries[oldAndroidIndex] = ANDROID_CURRENT;
+  else entries.unshift(ANDROID_CURRENT);
   const android = entries.find((entry) => entry.platform === 'android') ?? null;
   const ios = entries.find((entry) => entry.platform === 'ios') ?? null;
   const windows = entries.find((entry) => entry.platform === 'windows') ?? null;

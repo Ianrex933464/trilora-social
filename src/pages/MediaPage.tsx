@@ -197,28 +197,10 @@ export function MediaPage({ id }: { id: string }) {
             </div>
           )}
 
-          {item.type === 'music' && item.fileUrl && (
-            <div className="music-player music-real-wrap">
-              <div className="music-cover">
-                {item.thumb ? <img src={assetUrl(item.thumb)} alt={t('media.album')} /> : <span className="upload-preview-empty"><Icon name="music" size={26} /></span>}
-              </div>
-              <div className="music-main">
-                <span className="music-kicker">
-                  <Icon name="music" size={12} /> {t('media.album')} · {t(`categories.${item.category}` as TKey)}
-                </span>
-                <h1 className="music-title">{title}</h1>
-                <a className="music-author" href={`#/profile/${author.username}`}>
-                  {author.name}
-                </a>
-                <audio className="audio-real" src={assetUrl(item.fileUrl)} controls preload="metadata" style={{ width: '100%' }} />
-              </div>
-            </div>
-          )}
-
-          {item.type === 'music' && !item.fileUrl && (
+          {item.type === 'music' && (
             <div className={`music-player ${isPlaying ? 'is-playing' : ''}`}>
               <div className="music-cover">
-                <img src={item.thumb} alt={t('media.album')} />
+                <img src={assetUrl(item.thumb || '/images/mp3-thumbnail.jpg')} alt={t('media.album')} />
                 <span className="music-cover-glow" aria-hidden="true" />
               </div>
               <div className="music-main">

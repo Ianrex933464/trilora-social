@@ -11,6 +11,7 @@ import {
 import {
   ApiError,
   apiRequest,
+  assetUrl,
   getToken,
   mapAuthError,
   setToken,
@@ -163,6 +164,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authModal, setAuthModal] = useState<AuthModalState>({ open: false, mode: 'login' });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastId = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const loadedAudioSrc = useRef('');
+  const loadedAudioMediaId = useRef('');
   const [role, setRole] = useState<'user' | 'admin' | null>(null);
   const [serverOnline, setServerOnline] = useState(true);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -175,6 +179,95 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     minimized: false,
     volume: 0.8,
   });
+
+  const currentMedia = useMemo(
+    () => state.media.find((item) => item.id === player.queue[player.index]) ?? null,
+    [state.media, player.queue, player.index],
+  );
+  // Uploaded tracks play their own file. Demo tracks without a file use the
+  // bundled original demo track so the player always makes sound.
+  const currentAudioSrc = currentMedia
+    ? currentMedia.fileUrl
+      ? assetUrl(currentMedia.fileUrl)
+      : currentMedia.type === 'music'
+        ? assetUrl('/audio/demo-track.mp3')
+        : ''
+    : '';
+
+  // One shared audio element drives the quick list and the music page.
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audioRef.current = audio;
+    const onTime = () => {
+      setPlayer((prev) => (prev.playing ? { ...prev, progress: audio.currentTime || 0 } : prev));
+    };
+    const onEnded = () => {
+      setPlayer((prev) => {
+        if (!prev.playing || !prev.queue.length) return prev;
+        if (prev.index < prev.queue.length - 1) {
+          return { ...prev, index: prev.index + 1, progress: 0, playing: true };
+        }
+        return { ...prev, playing: false, progress: Number.isFinite(audio.duration) ? audio.duration : prev.progress };
+      });
+    };
+    const onError = () => {
+      if (audio.getAttribute('src')) setPlayer((prev) => ({ ...prev, playing: false }));
+    };
+    audio.addEventListener('timeupdate', onTime);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
+    return () => {
+      audio.removeEventListener('timeupdate', onTime);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      audioRef.current = null;
+      loadedAudioSrc.current = '';
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!currentAudioSrc) {
+      if (loadedAudioSrc.current) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        loadedAudioSrc.current = '';
+      }
+      return;
+    }
+    const currentId = currentMedia ? currentMedia.id : '';
+    const mediaChanged = loadedAudioMediaId.current !== currentId;
+    if (mediaChanged) {
+      loadedAudioMediaId.current = currentId;
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    }
+    if (loadedAudioSrc.current !== currentAudioSrc) {
+      loadedAudioSrc.current = currentAudioSrc;
+      audio.src = currentAudioSrc;
+      audio.load();
+    }
+    audio.volume = player.volume;
+    if (player.playing) {
+      const started = audio.play();
+      if (started && typeof started.catch === 'function') {
+        started.catch(() => {
+          setPlayer((prev) => ({ ...prev, playing: false }));
+        });
+      }
+    } else {
+      audio.pause();
+    }
+  }, [currentAudioSrc, currentMedia, player.playing, player.volume]);
 
   // Cache only display preferences locally. Accounts and community data come from the API.
   useEffect(() => {
@@ -689,7 +782,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const togglePlay = useCallback(() => {
     setPlayer((prev) => {
       if (!prev.queue.length) return prev;
-      return { ...prev, playing: !prev.playing };
+      const next = !prev.playing;
+      const audio = audioRef.current;
+      if (audio && loadedAudioSrc.current) {
+        if (next) {
+          const started = audio.play();
+          if (started && typeof started.catch === 'function') {
+            started.catch(() => setPlayer((p) => ({ ...p, playing: false })));
+          }
+        } else {
+          audio.pause();
+        }
+      }
+      return { ...prev, playing: next };
     });
   }, []);
 
@@ -702,7 +807,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const playPrev = useCallback(() => {
     setPlayer((prev) => {
-      if (prev.progress > 3) return { ...prev, progress: 0 };
+      if (prev.progress > 3) {
+        const audio = audioRef.current;
+        if (audio) {
+          try {
+            audio.currentTime = 0;
+          } catch {
+            // ignore
+          }
+        }
+        return { ...prev, progress: 0 };
+      }
       if (prev.index <= 0) return { ...prev, progress: 0 };
       return { ...prev, index: prev.index - 1, progress: 0, playing: true };
     });
@@ -735,7 +850,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPlayer((prev) => {
         const current = state.media.find((item) => item.id === prev.queue[prev.index]);
         if (!current) return prev;
-        return { ...prev, progress: Math.min(Math.max(0, seconds), current.duration) };
+        const target = Math.min(Math.max(0, seconds), current.duration);
+        const audio = audioRef.current;
+        if (audio && loadedAudioSrc.current) {
+          try {
+            audio.currentTime = target;
+          } catch {
+            // ignore
+          }
+        }
+        return { ...prev, progress: target };
       });
     },
     [state.media],
@@ -749,8 +873,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPlayer((prev) => (prev.queue.length ? { ...prev, minimized: !prev.minimized } : prev));
   }, []);
 
+  // Videos without a real file keep the visual timer. Audio uses real playback.
   useEffect(() => {
-    if (!player.playing || !player.queue.length) return;
+    if (currentAudioSrc || !player.playing || !player.queue.length) return;
     const timer = window.setInterval(() => {
       setPlayer((prev) => {
         if (!prev.playing) return prev;
@@ -767,7 +892,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
     }, 250);
     return () => window.clearInterval(timer);
-  }, [player.playing, player.queue.length, state.media]);
+  }, [currentAudioSrc, player.playing, player.queue.length, state.media]);
 
   const unreadNotifications = useMemo(
     () => (currentUser ? state.notifications.filter((notification) => !notification.read).length : 0),

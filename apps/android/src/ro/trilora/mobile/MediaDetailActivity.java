@@ -2,6 +2,8 @@ package ro.trilora.mobile;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
@@ -56,19 +58,26 @@ public class MediaDetailActivity extends BaseActivity {
     private boolean playing = false;
     private boolean actionRunning = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private MediaPlayer audioPlayer;
+    private boolean audioPrepared = false;
+    private boolean audioPendingPlay = false;
+    private String audioUrl = "";
+    private int pendingSeekSec = -1;
+    private static final String DEMO_AUDIO_URL = "https://raw.githubusercontent.com/Ianrex933464/trilora-social/main/public/audio/demo-track.mp3";
 
     private final Runnable ticker = new Runnable() {
         public void run() {
             if (!playing || media == null) return;
-            int d = media.optInt("duration", 0);
-            positionSec += 1;
-            if (positionSec >= d) {
-                positionSec = d;
-                playing = false;
-                bigPlay.setText("▶");
+            if (audioPlayer != null && audioPrepared) {
+                try {
+                    positionSec = audioPlayer.getCurrentPosition() / 1000;
+                } catch (Exception ignored) {
+                }
+                int d = durationSec();
+                if (positionSec > d) positionSec = d;
             }
             updateTimeline();
-            if (playing) handler.postDelayed(this, 1000);
+            if (playing) handler.postDelayed(this, 500);
         }
     };
 
@@ -125,7 +134,7 @@ public class MediaDetailActivity extends BaseActivity {
         seekTimeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser && media != null) {
-                    int d = media.optInt("duration", 0);
+                    int d = durationSec();
                     if (d > 0) {
                         positionSec = (int) (((long) progress * d) / 100);
                         updateTimeline();
@@ -137,6 +146,17 @@ public class MediaDetailActivity extends BaseActivity {
             }
 
             public void onStopTrackingTouch(SeekBar seekBar) {
+                if (media == null) return;
+                int ms = positionSec * 1000;
+                if (audioPlayer != null && audioPrepared) {
+                    try {
+                        audioPlayer.seekTo(ms);
+                    } catch (Exception ignored) {
+                    }
+                } else if (audioPlayer != null) {
+                    pendingSeekSec = positionSec;
+                }
+                updateTimeline();
             }
         });
         btnLike.setOnClickListener(new View.OnClickListener() {
@@ -200,7 +220,8 @@ public class MediaDetailActivity extends BaseActivity {
 
     // Opens the full-screen viewer with the whole image (tap the picture again).
     private void openFullImage(JSONObject m) {
-        String url = Ui.s(m, "url");
+        String url = Ui.s(m, "fileUrl");
+        if (url.length() == 0) url = Ui.s(m, "url");
         if (url.length() == 0) url = Ui.s(m, "thumb");
         if (url.length() == 0) url = "/images/mp3-thumbnail.jpg";
         Intent i = new Intent(this, ImageViewerActivity.class);
@@ -209,9 +230,20 @@ public class MediaDetailActivity extends BaseActivity {
         startActivity(i);
     }
 
+    private int durationSec() {
+        if (audioPlayer != null && audioPrepared) {
+            try {
+                int ms = audioPlayer.getDuration();
+                if (ms > 0) return ms / 1000;
+            } catch (Exception ignored) {
+            }
+        }
+        return media == null ? 0 : media.optInt("duration", 0);
+    }
+
     private void updateTimeline() {
         if (media == null) return;
-        int d = media.optInt("duration", 0);
+        int d = durationSec();
         if (d < 0) d = 0;
         tvCurrent.setText(Ui.clock(positionSec));
         tvTotal.setText(Ui.clock(d));
@@ -222,19 +254,135 @@ public class MediaDetailActivity extends BaseActivity {
         bigPlay.setText(playing ? "II" : "▶");
     }
 
+    private void pausePlayback() {
+        playing = false;
+        audioPendingPlay = false;
+        handler.removeCallbacks(ticker);
+        if (audioPlayer != null && audioPrepared) {
+            try {
+                if (audioPlayer.isPlaying()) audioPlayer.pause();
+            } catch (Exception ignored) {
+            }
+        }
+        updateTimeline();
+    }
+
+    private void releaseAudio() {
+        handler.removeCallbacks(ticker);
+        playing = false;
+        audioPrepared = false;
+        audioPendingPlay = false;
+        pendingSeekSec = -1;
+        if (audioPlayer != null) {
+            try {
+                if (audioPlayer.isPlaying()) audioPlayer.pause();
+            } catch (Exception ignored) {
+            }
+            try {
+                audioPlayer.reset();
+            } catch (Exception ignored) {
+            }
+            try {
+                audioPlayer.release();
+            } catch (Exception ignored) {
+            }
+            audioPlayer = null;
+        }
+        audioUrl = "";
+    }
+
     private void togglePlay() {
         if (media == null) return;
-        int d = media.optInt("duration", 0);
-        if (d <= 0) return;
-        if (playing) {
-            playing = false;
-            handler.removeCallbacks(ticker);
+        String type = Ui.s(media, "type");
+        if ("image".equals(type)) return;
+        String raw = Ui.s(media, "fileUrl");
+        if (raw.length() == 0) raw = Ui.s(media, "url");
+        if (raw.length() == 0 && "music".equals(type)) raw = DEMO_AUDIO_URL;
+        if (raw.length() == 0) {
+            toast(tr("No audio file for this post.", "Această postare nu are fișier audio."));
+            return;
+        }
+        final String url = Api.resolve(this, raw);
+        if (audioPlayer != null && url.equals(audioUrl)) {
+            if (playing) {
+                pausePlayback();
+                return;
+            }
+            if (audioPrepared) {
+                try {
+                    audioPlayer.start();
+                    playing = true;
+                    updateTimeline();
+                    handler.removeCallbacks(ticker);
+                    handler.post(ticker);
+                    return;
+                } catch (Exception e) {
+                    releaseAudio();
+                }
+            } else {
+                audioPendingPlay = true;
+                return;
+            }
+        }
+        releaseAudio();
+        audioUrl = url;
+        positionSec = 0;
+        pendingSeekSec = -1;
+        audioPendingPlay = true;
+        try {
+            final MediaPlayer mp = new MediaPlayer();
+            mp.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            mp.setDataSource(url);
+            mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+                public void onPrepared(MediaPlayer player) {
+                    if (player != audioPlayer) {
+                        try { player.release(); } catch (Exception ignored) {}
+                        return;
+                    }
+                    audioPrepared = true;
+                    if (pendingSeekSec >= 0) {
+                        try { player.seekTo(pendingSeekSec * 1000); } catch (Exception ignored) {}
+                        pendingSeekSec = -1;
+                    }
+                    if (audioPendingPlay) {
+                        try {
+                            player.start();
+                            playing = true;
+                            handler.removeCallbacks(ticker);
+                            handler.post(ticker);
+                        } catch (Exception ignored) {
+                        }
+                        audioPendingPlay = false;
+                    }
+                    updateTimeline();
+                }
+            });
+            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                public void onCompletion(MediaPlayer player) {
+                    playing = false;
+                    audioPendingPlay = false;
+                    positionSec = 0;
+                    handler.removeCallbacks(ticker);
+                    try { player.seekTo(0); } catch (Exception ignored) {}
+                    updateTimeline();
+                }
+            });
+            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                public boolean onError(MediaPlayer player, int what, int extra) {
+                    if (player == audioPlayer) {
+                        releaseAudio();
+                        toast(tr("Could not play the audio. Check the connection and try again.", "Nu am putut reda audio. Verifică conexiunea și încearcă din nou."));
+                        updateTimeline();
+                    }
+                    return true;
+                }
+            });
+            audioPlayer = mp;
+            mp.prepareAsync();
+        } catch (Exception e) {
+            releaseAudio();
+            toast(tr("Could not play the audio. Check the connection and try again.", "Nu am putut reda audio. Verifică conexiunea și încearcă din nou."));
             updateTimeline();
-        } else {
-            if (positionSec >= d) positionSec = 0;
-            playing = true;
-            updateTimeline();
-            handler.postDelayed(ticker, 1000);
         }
     }
 
@@ -248,7 +396,8 @@ public class MediaDetailActivity extends BaseActivity {
         if (isImage) {
             // Image posts: show the whole picture (fit center) and load the full file.
             mediaImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            String full = Ui.s(m, "url");
+            String full = Ui.s(m, "fileUrl");
+            if (full.length() == 0) full = Ui.s(m, "url");
             if (full.length() > 0) thumb = full;
         } else {
             mediaImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -281,7 +430,7 @@ public class MediaDetailActivity extends BaseActivity {
             bigPlay.setVisibility(View.VISIBLE);
             timelineRow.setVisibility(View.VISIBLE);
             tvDurationMeta.setVisibility(View.VISIBLE);
-            tvDurationMeta.setText(Ui.clock(duration));
+            tvDurationMeta.setText(Ui.clock(durationSec()));
             updateTimeline();
         }
 
@@ -395,8 +544,7 @@ public class MediaDetailActivity extends BaseActivity {
     private void switchMedia(String id) {
         JSONObject found = AppData.findMedia(id);
         if (found == null) return;
-        playing = false;
-        handler.removeCallbacks(ticker);
+        releaseAudio();
         positionSec = 0;
         mediaId = id;
         media = found;
@@ -530,8 +678,7 @@ public class MediaDetailActivity extends BaseActivity {
     @Override
     protected void onPause() {
         if (playing) {
-            playing = false;
-            handler.removeCallbacks(ticker);
+            pausePlayback();
             if (bigPlay != null) bigPlay.setText("▶");
         }
         super.onPause();
@@ -539,6 +686,7 @@ public class MediaDetailActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
+        releaseAudio();
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
