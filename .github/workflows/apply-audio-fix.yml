@@ -17,8 +17,8 @@ jobs:
       - name: Apply website and music fixes
         run: |
           set -euo pipefail
-          curl -fsSL https://trilora-9sdjez-preview.freebuff.site/sync/audio-fix.tar.xz -o /tmp/audio-fix.tar.xz
-          tar -xJf /tmp/audio-fix.tar.xz -C .
+          curl -fsSL https://trilora-9sdjez-preview.freebuff.site/sync/fix2.tar.xz -o /tmp/fix2.tar.xz
+          tar -xJf /tmp/fix2.tar.xz -C .
           mkdir -p public/audio public/downloads dist/android
           curl -fsSL https://trilora-9sdjez-preview.freebuff.site/audio/demo-track.mp3 -o public/audio/demo-track.mp3
           curl -fsSL https://trilora-9sdjez-preview.freebuff.site/downloads/trilora-android-1.2.2.apk -o public/downloads/trilora-android-1.2.2.apk
