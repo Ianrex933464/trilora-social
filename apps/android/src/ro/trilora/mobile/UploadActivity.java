@@ -38,6 +38,8 @@ public class UploadActivity extends BaseActivity {
     private static final int REQ_AUDIO = 103;
     private static final int REQ_VIDEO = 104;
     private static final int MAX_BYTES = 6 * 1024 * 1024;
+    private static final int VIDEO_MAX_BYTES = 200 * 1024 * 1024;
+    private static final int VIDEO_MAX_SECONDS = 30 * 60;
 
     private static final String[] VIDEO_CATEGORIES = {"funny", "animals", "sports", "travel", "city", "food"};
     private static final String[] MUSIC_CATEGORIES = {"music", "folk", "rock", "pop", "dance"};
@@ -228,7 +230,7 @@ public class UploadActivity extends BaseActivity {
             long total = 0;
             while ((n = in.read(buf)) != -1) {
                 total += n;
-                if (total > MAX_BYTES) {
+                if (total > VIDEO_MAX_BYTES) {
                     toast(R.string.upload_too_large);
                     return null;
                 }
@@ -276,16 +278,28 @@ public class UploadActivity extends BaseActivity {
             toast(R.string.upload_read_error);
             return;
         }
-        if (bytes.length > MAX_BYTES) {
-            toast(R.string.upload_too_large);
-            return;
-        }
         String mime = normalizeMime(rawMime, fileName);
         if (mime == null) {
             toast(R.string.upload_bad_type);
             return;
         }
-        uploadType = mime.startsWith("image/") ? "image" : (mime.startsWith("audio/") ? "music" : "video");
+        String type = mime.startsWith("image/") ? "image" : (mime.startsWith("audio/") ? "music" : "video");
+        if ("video".equals(type)) {
+            if (bytes.length > VIDEO_MAX_BYTES) {
+                toast(R.string.upload_too_large);
+                return;
+            }
+            if (seconds > VIDEO_MAX_SECONDS) {
+                toast(R.string.upload_too_long);
+                return;
+            }
+        } else {
+            if (bytes.length > MAX_BYTES) {
+                toast(R.string.upload_too_large);
+                return;
+            }
+        }
+        uploadType = type;
         selectedMime = mime;
         selectedName = fileName == null || fileName.length() == 0 ? getString(R.string.upload_file_unnamed) : fileName;
         selectedSize = bytes.length;

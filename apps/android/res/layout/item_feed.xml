@@ -4,10 +4,10 @@
     android:layout_height="wrap_content"
     android:background="@color/feed_bg"
     android:orientation="vertical"
-    android:paddingBottom="5dp"
-    android:paddingLeft="7dp"
-    android:paddingRight="7dp"
-    android:paddingTop="5dp">
+    android:paddingBottom="10dp"
+    android:paddingLeft="8dp"
+    android:paddingRight="8dp"
+    android:paddingTop="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,20 +15,24 @@
         android:background="@drawable/bg_card"
         android:orientation="vertical">
 
+        <!-- Classic photo-card header: avatar, name and category badge. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="8dp">
+            android:paddingBottom="7dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="7dp">
 
             <TextView
                 android:id="@+id/feed_avatar"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:gravity="center"
                 android:textColor="#ffffff"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -42,21 +46,21 @@
                     android:id="@+id/feed_author"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:singleLine="true"
                     android:ellipsize="end"
-                    android:textColor="@color/text_dark"
+                    android:singleLine="true"
+                    android:textColor="#1f2a2e"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/feed_caption"
+                    android:id="@+id/feed_meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:ellipsize="end"
-                    android:maxLines="2"
-                    android:textColor="@color/text_mid"
-                    android:textSize="12sp" />
+                    android:singleLine="true"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp" />
             </LinearLayout>
 
             <TextView
@@ -74,10 +78,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Edge-to-edge cover image, as in an early photo feed. -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="186dp"
-            android:background="#222222">
+            android:layout_height="250dp"
+            android:background="#1b2427">
 
             <ImageView
                 android:id="@+id/feed_image"
@@ -86,33 +91,87 @@
                 android:contentDescription="@string/app_name"
                 android:scaleType="centerCrop" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/feed_duration"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom"
-                android:background="#8c000000"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingBottom="5dp"
-                android:paddingLeft="8dp"
-                android:paddingRight="8dp"
-                android:paddingTop="5dp">
-
-                <TextView
-                    android:id="@+id/feed_comments"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textColor="#ffffff"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/feed_views"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="#e8ffffff"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                android:layout_gravity="top|right"
+                android:layout_margin="7dp"
+                android:background="#b3000000"
+                android:paddingBottom="2dp"
+                android:paddingLeft="5dp"
+                android:paddingRight="5dp"
+                android:paddingTop="2dp"
+                android:textColor="#ffffff"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </FrameLayout>
+
+        <!-- Action strip: like mark and view count. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:id="@+id/feed_heart"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="♥"
+                android:textColor="@color/trilora_pink"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/feed_likes"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#1f2a2e"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/feed_views"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_muted"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Caption: bold author name followed by the title. -->
+        <TextView
+            android:id="@+id/feed_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:paddingBottom="2dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="1dp"
+            android:textColor="@color/text_dark"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/feed_comments"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:paddingBottom="8dp"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="2dp"
+            android:textColor="@color/text_muted"
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

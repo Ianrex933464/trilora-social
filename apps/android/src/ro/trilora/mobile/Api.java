@@ -23,7 +23,7 @@ import org.json.JSONTokener;
 /**
  * TRILORA client for the existing Supabase project, compatible with Android 4.0+.
  *
- * All requests go to the Supabase project configured in Server settings:
+ * All requests go to the fixed official TRILORA Supabase project (the server cannot be changed):
  *   - Auth       /auth/v1      (signup, password login, logout)
  *   - PostgREST  /rest/v1      (app_state and TRILORA action RPCs; RLS applies)
  *   - Storage    /storage/v1   (uploaded files in the trilora-media bucket)
@@ -437,7 +437,8 @@ public final class Api {
                 throw new ApiException(400, "upload.base64", "The selected file is not valid.");
             }
             if (bytes.length == 0) throw new ApiException(400, "upload.empty", "The selected file is empty.");
-            if (bytes.length > 6 * 1024 * 1024) throw new ApiException(413, "upload.too_large", "The file is larger than the 6 MB upload limit.");
+            int uploadLimit = "video".equals(type) ? 200 * 1024 * 1024 : 6 * 1024 * 1024;
+            if (bytes.length > uploadLimit) throw new ApiException(413, "upload.too_large", "The file is larger than the upload limit (" + (uploadLimit / (1024 * 1024)) + " MB).");
             String ext = extensionFor(mime);
             if (ext == null) throw new ApiException(415, "upload.type", "This file type is not supported.");
             String safe = fileName.replaceAll("[^a-zA-Z0-9_-]", "");
@@ -448,6 +449,7 @@ public final class Api {
             fileUrl = base + "/storage/v1/object/public/trilora-media/" + objectPath;
         }
         if (thumb.length() == 0 && "image".equals(type)) thumb = fileUrl;
+        if (thumb.length() == 0) thumb = "/images/mp3-thumbnail.jpg";
         try {
             JSONObject args = new JSONObject();
             args.put("p_type", type);
@@ -555,6 +557,92 @@ public final class Api {
             String msg = e.getMessage();
             throw new ApiException(0, "parse", msg == null ? "Release data failed." : msg);
         }
+    }
+
+    // ------------------------------------------------------------------
+    // TRILORA gateway: profile music (Spotify / Deezer previews)
+    // ------------------------------------------------------------------
+
+    /** Calls the TRILORA gateway function (the same one the TV apps use). */
+    private static JSONObject gateway(Context c, String method, String query, JSONObject body, String token) throws ApiException {
+        String url = projectBase(c) + "/functions/v1/trilora-tv?" + query;
+        Raw r = send(c, method, url, body == null ? null : body.toString(), token == null ? "" : token, null, null);
+        Object v = jsonValue(r.text);
+        if (v instanceof JSONObject) return (JSONObject) v;
+        throw new ApiException(500, "gateway", "Unexpected gateway response.");
+    }
+
+    /** Searches Deezer (or resolves a Spotify / Deezer link) for a free 30-second preview. */
+    public static JSONObject musicSearch(Context c, String query) throws ApiException {
+        String q = query == null ? "" : query.trim();
+        try {
+            if (q.startsWith("http://") || q.startsWith("https://") || q.startsWith("spotify:")) {
+                return gateway(c, "GET", "action=music&url=" + URLEncoder.encode(q, "UTF-8"), null, "");
+            }
+            return gateway(c, "GET", "action=music&q=" + URLEncoder.encode(q, "UTF-8"), null, "");
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ApiException(0, "music", "Search failed.");
+        }
+    }
+
+    /** Resolves a fresh 30-second preview URL for a stored profile song. Returns "" when none is found. */
+    public static String musicPreviewUrl(Context c, JSONObject music) {
+        if (music == null) return "";
+        try {
+            String stored = Ui.s(music, "previewUrl");
+            if (stored.length() > 0) return stored;
+            String deezerId = Ui.s(music, "deezerId");
+            String query;
+            if (deezerId.length() > 0 && !"0".equals(deezerId)) {
+                query = "action=music&id=" + URLEncoder.encode(deezerId, "UTF-8");
+            } else {
+                String link = Ui.s(music, "url");
+                if (link.length() > 0) query = "action=music&url=" + URLEncoder.encode(link, "UTF-8");
+                else query = "action=music&q=" + URLEncoder.encode((Ui.s(music, "title") + " " + Ui.s(music, "artist")).trim(), "UTF-8");
+            }
+            JSONObject res = gateway(c, "GET", query, null, "");
+            JSONObject track = res.optJSONObject("track");
+            if (track == null) return "";
+            return Ui.s(track, "previewUrl");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Saves or removes the profile song of the signed-in member. */
+    public static JSONObject setProfileMusic(Context c, String token, JSONObject music) throws ApiException {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("music", music == null ? JSONObject.NULL : music);
+        } catch (Exception e) {
+            throw new ApiException(400, "music", "Invalid music data.");
+        }
+        return gateway(c, "POST", "action=setmusic", body, token);
+    }
+
+    // ------------------------------------------------------------------
+    // Messaging helpers (TRILORA action RPCs)
+    // ------------------------------------------------------------------
+    public static JSONObject sendMessage(Context c, String token, String recipientUsername, String text) throws ApiException {
+        JSONObject a = new JSONObject();
+        try {
+            a.put("p_recipient_username", recipientUsername == null ? "" : recipientUsername);
+            a.put("p_text", text == null ? "" : text);
+        } catch (Exception ignored) {
+        }
+        rpc(c, token, "trilora_send_message", a);
+        return buildPayload(c, token, null);
+    }
+
+    public static void markConversationRead(Context c, String token, String otherUsername) throws ApiException {
+        JSONObject a = new JSONObject();
+        try {
+            a.put("p_other_username", otherUsername == null ? "" : otherUsername);
+        } catch (Exception ignored) {
+        }
+        rpc(c, token, "trilora_mark_conversation_read", a);
     }
 
     // ------------------------------------------------------------------

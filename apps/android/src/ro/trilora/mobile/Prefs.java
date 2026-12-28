@@ -28,16 +28,14 @@ public final class Prefs {
         sp(c).edit().putString("token", value == null ? "" : value).commit();
     }
 
+    /** The server is locked to the official TRILORA Supabase project and cannot be changed. */
     public static String serverUrl(Context c) {
-        String value = sp(c).getString("server_url", DEFAULT_SERVER);
-        if (value == null || value.trim().length() == 0) return DEFAULT_SERVER;
-        return value.trim();
+        return DEFAULT_SERVER;
     }
 
     public static void setServerUrl(Context c, String value) {
-        String v = value == null ? "" : value.trim();
-        while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
-        sp(c).edit().putString("server_url", v).commit();
+        // Server changes are disabled. Remove any legacy saved value.
+        sp(c).edit().remove("server_url").commit();
     }
 
     public static String publishableKey(Context c) {

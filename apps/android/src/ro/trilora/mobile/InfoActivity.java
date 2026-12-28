@@ -56,11 +56,6 @@ public class InfoActivity extends BaseActivity {
         }
     }
 
-    @Override
-    protected void onServerChanged() {
-        showPage();
-    }
-
     private LinearLayout newCard() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -171,13 +166,6 @@ public class InfoActivity extends BaseActivity {
             ? "Aplicații oficiale pentru Android și iOS. Un buton de descărcare apare doar când pe server este publicată o versiune validă."
             : "Official applications for Android and iOS. A download button appears only when a valid build is published on this server.", 12f, 0xff666666, false));
         addLine(head, textView(getString(R.string.auth_server_label, Prefs.serverUrl(this)), 11f, 0xff777777, false), 8);
-        final Button serverBtn = makeButton(getString(R.string.auth_change_server), R.drawable.bg_button_outline_dark, false);
-        serverBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                showServerDialog();
-            }
-        });
-        addLine(head, serverBtn, 8);
         addCard(head);
 
         JSONObject android = payload.optJSONObject("android");
@@ -302,13 +290,6 @@ public class InfoActivity extends BaseActivity {
                 }
             });
             addLine(card, sign, 10);
-            Button srv = makeButton(getString(R.string.auth_change_server), R.drawable.bg_button_outline_dark, false);
-            srv.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    showServerDialog();
-                }
-            });
-            addLine(card, srv, 8);
             addLine(card, textView(getString(R.string.auth_server_label, Prefs.serverUrl(this)), 11f, 0xff777777, false), 8);
             addCard(card);
             return;
@@ -329,13 +310,6 @@ public class InfoActivity extends BaseActivity {
         String role = Ui.s(u, "role");
         addLine(status, textView(getString(R.string.account_role, role.length() > 0 ? role : "user"), 12f, 0xff666666, false), 4);
         addLine(status, textView(getString(R.string.account_server) + ": " + Prefs.serverUrl(this), 11f, 0xff777777, false), 6);
-        final Button srv = makeButton(getString(R.string.auth_change_server), R.drawable.bg_button_outline_dark, false);
-        srv.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View view) {
-                showServerDialog();
-            }
-        });
-        addLine(status, srv, 10);
         addCard(status);
 
         LinearLayout actions = newCard();

@@ -1,5 +1,6 @@
 package ro.trilora.mobile;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -112,6 +113,15 @@ public class MediaDetailActivity extends BaseActivity {
                 togglePlay();
             }
         });
+        mediaImage.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (media != null && "image".equals(Ui.s(media, "type"))) {
+                    openFullImage(media);
+                } else {
+                    togglePlay();
+                }
+            }
+        });
         seekTimeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser && media != null) {
@@ -188,6 +198,17 @@ public class MediaDetailActivity extends BaseActivity {
         }.execute();
     }
 
+    // Opens the full-screen viewer with the whole image (tap the picture again).
+    private void openFullImage(JSONObject m) {
+        String url = Ui.s(m, "url");
+        if (url.length() == 0) url = Ui.s(m, "thumb");
+        if (url.length() == 0) url = "/images/mp3-thumbnail.jpg";
+        Intent i = new Intent(this, ImageViewerActivity.class);
+        i.putExtra("url", Api.resolve(this, url));
+        i.putExtra("title", Ui.L(m.optJSONObject("title"), this));
+        startActivity(i);
+    }
+
     private void updateTimeline() {
         if (media == null) return;
         int d = media.optInt("duration", 0);
@@ -224,8 +245,19 @@ public class MediaDetailActivity extends BaseActivity {
         boolean isImage = "image".equals(type);
         int duration = m.optInt("duration", 0);
         String thumb = Ui.s(m, "thumb");
-        if (thumb.length() == 0) thumb = "/images/mixer.jpg";
-        ImageLoader.load(mediaImage, Api.resolve(this, thumb));
+        if (isImage) {
+            // Image posts: show the whole picture (fit center) and load the full file.
+            mediaImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            String full = Ui.s(m, "url");
+            if (full.length() > 0) thumb = full;
+        } else {
+            mediaImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        }
+        if (thumb.length() == 0) {
+            mediaImage.setImageResource(R.drawable.mp3_thumb);
+        } else {
+            ImageLoader.load(mediaImage, Api.resolve(this, thumb));
+        }
         tvDetailType.setText(Ui.typeLabelUpper(this, type));
         tvTitle.setText(Ui.L(m.optJSONObject("title"), this));
         tvDesc.setText(Ui.L(m.optJSONObject("description"), this));
@@ -334,8 +366,11 @@ public class MediaDetailActivity extends BaseActivity {
             TextView title = (TextView) row.findViewById(R.id.similar_title);
             TextView meta = (TextView) row.findViewById(R.id.similar_meta);
             String t = Ui.s(m, "thumb");
-            if (t.length() == 0) t = "/images/mixer.jpg";
-            ImageLoader.load(thumb, Api.resolve(this, t));
+            if (t.length() == 0) {
+                thumb.setImageResource(R.drawable.mp3_thumb);
+            } else {
+                ImageLoader.load(thumb, Api.resolve(this, t));
+            }
             title.setText(Ui.L(m.optJSONObject("title"), this));
             int d = m.optInt("duration", 0);
             if (d > 0) {

@@ -81,11 +81,6 @@ public class AuthActivity extends BaseActivity {
                 submitRegister();
             }
         });
-        findViewById(R.id.btn_change_server).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                showServerDialog();
-            }
-        });
         findViewById(R.id.link_faq).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 openInfo("faq");
@@ -105,12 +100,6 @@ public class AuthActivity extends BaseActivity {
 
     private void updateServerLabel() {
         tvServer.setText(getString(R.string.auth_server_label, Prefs.serverUrl(this)));
-    }
-
-    @Override
-    protected void onServerChanged() {
-        updateServerLabel();
-        hideError();
     }
 
     private void setMode(boolean register) {

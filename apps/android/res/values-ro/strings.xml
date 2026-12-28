@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TRILORA</string>
-    <string name="default_server_url">https://api.trilora.example/api/v1</string>
+    <string name="default_server_url">https://gsgtjmlaaegvapowklgz.supabase.co</string>
 
     <string name="splash_tagline">Video · Muzică · Imagini</string>
     <string name="splash_mobile">TRILORA MOBILE</string>
@@ -28,7 +28,6 @@
     <string name="auth_short_password">Parola trebuie să aibă cel puțin 6 caractere.</string>
     <string name="auth_working">Te rugăm să aștepți…</string>
     <string name="auth_server_label">Proiect Supabase: %1$s</string>
-    <string name="auth_change_server">Schimbă serverul</string>
     <string name="auth_more">Mai mult:</string>
 
     <string name="link_faq">ÎNTREBĂRI</string>
@@ -54,7 +53,6 @@
     <string name="menu_rules">REGULI</string>
     <string name="menu_account">ÎNREGISTRARE / INTRĂ ÎN CONT</string>
     <string name="menu_my_account">Contul meu</string>
-    <string name="menu_settings">Setări server</string>
     <string name="menu_language">Limbă: Română / English</string>
     <string name="menu_signout">Ieși din cont</string>
     <string name="menu_cancel">Anulează</string>
@@ -65,15 +63,9 @@
     <string name="gate_comments">Intră în cont pentru a comenta.</string>
     <string name="gate_empty_feed">Încă nu sunt clipuri aici.</string>
     <string name="gate_no_results">Niciun clip nu corespunde căutării.</string>
-    <string name="gate_offline_hint">Atinge aici pentru setările serverului sau deschide MENIU pentru adresa serverului.</string>
+    <string name="gate_offline_hint">Atinge aici pentru a încerca din nou.</string>
 
-    <string name="server_offline">Backendul Supabase TRILORA nu răspunde. Verifică conexiunea și adresa proiectului din MENIU → Setări server.</string>
-    <string name="server_bad_url">Introdu o adresă API TRILORA validă http:// sau https://, de exemplu https://api.trilora.example/api/v1.</string>
-    <string name="server_original_blocked">Folosește propriul server API TRILORA. Serverele Trilulilu originale nu sunt permise.</string>
-    <string name="server_saved">Adresa serverului a fost salvată.</string>
-    <string name="server_dialog_title">Server API TRILORA</string>
-    <string name="server_dialog_hint">https://api.trilora.example/api/v1</string>
-    <string name="server_reset">Resetează</string>
+    <string name="server_offline">Serverul TRILORA nu răspunde. Verifică conexiunea la internet și încearcă din nou.</string>
 
     <string name="feed_loading">Se încarcă TRILORA…</string>
     <string name="feed_searching">Căutare: %1$s</string>
@@ -108,7 +100,7 @@
     <string name="upload_camera">Cameră</string>
     <string name="upload_audio">Audio</string>
     <string name="upload_video">Video</string>
-    <string name="upload_limit">Mărime maximă: 6 MB. Fișierele sunt salvate pe serverul tău TRILORA.</string>
+    <string name="upload_limit">Imagini și audio: până la 6 MB. Video: până la 200 MB sau 30 de minute.</string>
     <string name="upload_pick">Alege mai întâi o fotografie, un video sau un fișier audio.</string>
     <string name="upload_selected">Selectat: %1$s (%2$s)</string>
     <string name="upload_title_hint">Titlu</string>
@@ -119,7 +111,8 @@
     <string name="upload_publishing">Se publică…</string>
     <string name="upload_required">Titlul, descrierea și durata sunt obligatorii.</string>
     <string name="upload_invalid_duration">Introdu durata în secunde (de exemplu 60).</string>
-    <string name="upload_too_large">Fișierul depășește 6 MB.</string>
+    <string name="upload_too_large">Fișierul depășește dimensiunea permisă.</string>
+    <string name="upload_too_long">Video-ul depășește 30 de minute.</string>
     <string name="upload_failed">Încărcarea a eșuat. Încearcă din nou.</string>
     <string name="upload_success">Publicat pe TRILORA.</string>
     <string name="upload_camera_missing">Nu există o aplicație de cameră pe acest dispozitiv.</string>
@@ -167,7 +160,7 @@
     <string name="download_open_failed">Nicio aplicație nu poate deschide acest link.</string>
     <string name="download_android_min">Android 4.0 (API 14) și mai nou</string>
     <string name="download_ios_min">iOS 5.0 și mai nou (doar sursă)</string>
-    <string name="download_android_steps">1. Deschide acest ecran pe telefonul Android.\n2. Atinge butonul de descărcare și permite instalarea din această sursă când Android întreabă.\n3. Deschide APK-ul descărcat și instalează-l.\n4. Pornește TRILORA și verifică adresa proiectului Supabase în MENIU → Setări server.\n5. Intră în cont cu contul tău TRILORA.</string>
+    <string name="download_android_steps">1. Deschide acest ecran pe telefonul Android.\n2. Atinge butonul de descărcare și permite instalarea din această sursă când Android întreabă.\n3. Deschide APK-ul descărcat și instalează-l.\n4. Pornește TRILORA. Aplicația se conectează mereu la serverul oficial TRILORA.\n5. Intră în cont cu contul tău TRILORA.</string>
     <string name="download_ios_steps">1. Deschide proiectul iOS din apps/ios pe un Mac cu Xcode.\n2. Setează identificatorul aplicației și echipa de semnare.\n3. Compilează și instalează pe un dispozitiv sau simulator cu iOS 5 sau mai nou.\n4. În aplicație, deschide Setări și verifică adresa proiectului Supabase.\n5. Intră în cont cu contul tău TRILORA.</string>
     <string name="download_size_unknown">Necunoscută</string>
     <string name="download_not_released">Nu este publicată încă</string>

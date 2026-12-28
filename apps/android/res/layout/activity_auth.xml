@@ -299,18 +299,6 @@
                 android:textColor="@color/text_mid"
                 android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/btn_change_server"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:clickable="true"
-                android:padding="7dp"
-                android:text="@string/auth_change_server"
-                android:textColor="@color/trilora_green_dark"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

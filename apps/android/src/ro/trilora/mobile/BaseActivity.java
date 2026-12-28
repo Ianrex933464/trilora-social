@@ -1,20 +1,15 @@
 package ro.trilora.mobile;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
-import android.text.InputType;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.util.Locale;
 
-/** Base activity: applies the saved language and holds common navigation and the server URL dialog. */
+/** Base activity: applies the saved language and holds common navigation. */
 public abstract class BaseActivity extends Activity {
 
     @Override
@@ -76,55 +71,5 @@ public abstract class BaseActivity extends Activity {
     protected void toggleLanguage() {
         Prefs.setLang(this, isRo() ? "en" : "ro");
         recreate();
-    }
-
-    /** Dialog that changes the configurable TRILORA API base URL. */
-    protected void showServerDialog() {
-        final EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setText(Prefs.serverUrl(this));
-        input.setHint(R.string.server_dialog_hint);
-        FrameLayout wrapper = new FrameLayout(this);
-        int pad = Ui.dp(this, 16);
-        wrapper.setPadding(pad, pad / 2, pad, 0);
-        wrapper.addView(input, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        AlertDialog.Builder b = new AlertDialog.Builder(this);
-        b.setTitle(R.string.server_dialog_title)
-            .setView(wrapper)
-            .setPositiveButton(android.R.string.ok, null)
-            .setNeutralButton(R.string.server_reset, null)
-            .setNegativeButton(android.R.string.cancel, null);
-        final AlertDialog dialog = b.create();
-        dialog.show();
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                String url = input.getText().toString().trim();
-                while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
-                if (!(url.startsWith("http://") || url.startsWith("https://")) || url.length() < 10) {
-                    toast(R.string.server_bad_url);
-                    return;
-                }
-                if (url.toLowerCase(Locale.US).contains("trilulilu")) {
-                    toast(R.string.server_original_blocked);
-                    return;
-                }
-                Prefs.setServerUrl(BaseActivity.this, url);
-                dialog.dismiss();
-                toast(R.string.server_saved);
-                onServerChanged();
-            }
-        });
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                input.setText(Prefs.DEFAULT_SERVER);
-            }
-        });
-    }
-
-    /** Called after the server URL is changed and saved. */
-    protected void onServerChanged() {
     }
 }

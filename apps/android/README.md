@@ -4,13 +4,13 @@ Native Java application for Android 4.0+ (minSdk 14, targetSdk 34). No WebView, 
 Kotlin, no Gradle dependency. It talks directly to the TRILORA Supabase project: Auth, RPC
 (`app_state`, `trilora_*` actions), Storage and the `app_releases` catalog.
 
-- Built APK: `../../dist/android/trilora-android-1.0.0.apk` (also in `../../server/downloads/` and
-  `../../public/downloads/`), attached to the GitHub release
-  `https://github.com/Ianrex933464/trilora-social/releases/tag/v1.0.0`
-- Size: 117,076 bytes · SHA-256 `a17378c10c6baa47461cf8e9b28c5173e3dc10b8bf77b8b0f656257f86190547`
-- Default backend: `https://gsgtjmlaaegvapowklgz.supabase.co` (configurable in `Prefs.java` or
-  MENU → Server settings). Only the public publishable key is embedded; never add a secret key.
-- Package `ro.trilora.mobile`, version `1.0.0`
+- Built APK: `../../dist/android/trilora-android-1.1.0.apk` (also copied to `../../server/downloads/`
+  and `../../public/downloads/`)
+- Size: 121,254 bytes · SHA-256 `672db72a714031d5199f5d791966cdefc778f32cdf26315dea776bb9352b2134`
+- Backend: `https://gsgtjmlaaegvapowklgz.supabase.co`, hardcoded and locked. The app has no server
+  settings screen and ignores any old saved server URL. Only the public publishable key is embedded;
+  never add a secret key.
+- Package `ro.trilora.mobile`, version `1.1.0`
 
 ## Screens in the app
 
@@ -18,10 +18,15 @@ Kotlin, no Gradle dependency. It talks directly to the TRILORA Supabase project:
 - Home feed with green action bar, Feed / Friends / Account tabs, white cards, round upload button
   and bottom All / Video / Music / Images filter.
 - Friends grid and profile cover with recent uploads.
+- Profile song on every profile (own and friends): a free 30-second Deezer preview starts when the
+  profile opens. The owner can search a song or paste a Spotify / Deezer link, or remove the song.
+  Same gateway (`trilora-tv`) and same data as the website and the TV apps.
 - Dark media page with stage, simulated play timeline, like, follow, comments, tags and similar clips.
+- Image posts show the whole picture (fit center, never cropped). Tap an image in the feed or on the
+  media page to open the full-screen viewer; tap again or press Back to close it.
 - Native upload screen (Gallery, Camera, Audio, Video) with title, description, category and duration.
-- Sign in with username or email / create account, with Supabase project URL settings (no demo account).
-- FAQ, DOWNLOADS, RULES, account summary and settings in the MENU.
+- Sign in with username or email / create account (no demo account, no server settings).
+- FAQ, DOWNLOADS, RULES, account summary and language in the MENU.
 
 ## Build
 
