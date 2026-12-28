@@ -1,14 +1,12 @@
 name: Deploy website to GitHub Pages
 
-# The website bundle is published to Supabase storage by the TRILORA build.
-# This workflow runs on every push, on manual start, and every 15 minutes,
-# so GitHub Pages always serves the newest published website.
+# Builds the website from this repository on every push to main, rebuilds the
+# Cydia repo from the fresh website build, and deploys dist/web to GitHub Pages.
+# This no longer depends on an external Supabase storage bundle.
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
@@ -22,30 +20,56 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      SITE_ZIP_URL: https://gsgtjmlaaegvapowklgz.supabase.co/storage/v1/object/public/trilora-downloads/site/trilora-web.zip
-      SITE_SHA_URL: https://gsgtjmlaaegvapowklgz.supabase.co/storage/v1/object/public/trilora-downloads/site/trilora-web.sha256
     steps:
-      - name: Download the newest built website
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build website
+        run: npm run build
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 platform and build tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build Android APK
+        env:
+          VERSION_NAME: 1.2.1
+          VERSION_CODE: '4'
+        run: bash apps/android/build.sh
+
+      - name: Build Cydia repository and app bundle
+        run: bash apps/cydia/build.sh
+
+      - name: Rebuild website with the fresh Cydia repository
+        run: npm run build
+
+      - name: Check deploy files
         run: |
           set -euo pipefail
-          BUST="$(date +%s)"
-          curl -fsSL "$SITE_ZIP_URL?t=$BUST" -o /tmp/trilora-web.zip
-          if curl -fsSL "$SITE_SHA_URL?t=$BUST" -o /tmp/trilora-web.sha256; then
-            EXPECTED="$(tr -d '[:space:]' < /tmp/trilora-web.sha256)"
-            echo "$EXPECTED  /tmp/trilora-web.zip" | sha256sum -c -
-          else
-            echo "No checksum file found. Deploying the downloaded website bundle."
-          fi
-          mkdir -p dist/web
-          unzip -q /tmp/trilora-web.zip -d dist/web
           test -f dist/web/index.html
           test -f dist/web/repo/Packages
           test -f dist/web/repo/Release
-          test -f dist/web/repo/debs/com.trilora.webclip_1.0.0_iphoneos-arm.deb
+          test -f dist/web/repo/debs/com.trilora.webclip_1.2.0_iphoneos-arm.deb
           test -f dist/web/repo/app/trilora-app.tar.gz
-          echo "Deployed website files:" >&2
-          find dist/web -maxdepth 2 -type f | sort >&2
+          test -f dist/web/images/mp3-thumbnail.jpg
+          test -f dist/web/downloads/trilora-android-1.2.1.apk
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
