@@ -23,7 +23,6 @@ jobs:
           curl -fsSL https://trilora-9sdjez-preview.freebuff.site/audio/demo-track.mp3 -o public/audio/demo-track.mp3
           curl -fsSL https://trilora-9sdjez-preview.freebuff.site/downloads/trilora-android-1.2.2.apk -o public/downloads/trilora-android-1.2.2.apk
           cp public/downloads/trilora-android-1.2.2.apk dist/android/trilora-android-1.2.2.apk
-          rm -f .github/workflows/apply-audio-fix.yml .github/workflows/sync-source.yml
           git config user.name "TRILORA Sync"
           git config user.email "trilora-sync@users.noreply.github.com"
           git add -A
