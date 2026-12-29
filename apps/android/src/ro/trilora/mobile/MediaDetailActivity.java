@@ -1,5 +1,7 @@
 package ro.trilora.mobile;
 
+import android.app.AlertDialog;
+
 import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
@@ -35,6 +37,8 @@ public class MediaDetailActivity extends BaseActivity {
     private TextView tvTotal;
     private TextView tvTitle;
     private TextView btnLike;
+    private TextView btnFavorite;
+    private TextView btnAddPlaylist;
     private TextView tvViews;
     private TextView tvDurationMeta;
     private TextView tvUploaderAvatar;
@@ -94,6 +98,8 @@ public class MediaDetailActivity extends BaseActivity {
         tvTotal = (TextView) findViewById(R.id.tv_total);
         tvTitle = (TextView) findViewById(R.id.tv_title);
         btnLike = (TextView) findViewById(R.id.btn_like);
+        btnFavorite = (TextView) findViewById(R.id.btn_favorite);
+        btnAddPlaylist = (TextView) findViewById(R.id.btn_add_playlist);
         tvViews = (TextView) findViewById(R.id.tv_views);
         tvDurationMeta = (TextView) findViewById(R.id.tv_duration_meta);
         tvUploaderAvatar = (TextView) findViewById(R.id.tv_uploader_avatar);
@@ -162,6 +168,16 @@ public class MediaDetailActivity extends BaseActivity {
         btnLike.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 toggleLike();
+            }
+        });
+        btnFavorite.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                toggleFavoriteMedia();
+            }
+        });
+        btnAddPlaylist.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                showAddToPlaylist();
             }
         });
         btnFollow.setOnClickListener(new View.OnClickListener() {
@@ -442,6 +458,12 @@ public class MediaDetailActivity extends BaseActivity {
         btnLike.setText("♥ " + getString(liked ? R.string.detail_liked : R.string.detail_like) + "  " + likeCount);
         btnLike.setTextColor(liked ? Color.parseColor("#ff5aa8") : Color.parseColor("#ff9dcc"));
 
+        String mid = Ui.s(m, "id");
+        boolean fav = AppData.isFavorite("media", mid);
+        btnFavorite.setText((fav ? "★ " : "☆ ") + getString(fav ? R.string.detail_liked : R.string.detail_like));
+        btnFavorite.setTextColor(fav ? Color.parseColor("#ffd166") : Color.parseColor("#bdbdbd"));
+        btnAddPlaylist.setText("+ " + tr("Add to playlist", "Adaugă în playlist"));
+
         JSONObject owner = AppData.findUser(Ui.s(m, "userId"));
         String ownerName = owner == null ? "TRILORA" : Ui.s(owner, "name");
         Ui.avatar(tvUploaderAvatar, ownerName, owner == null ? "#54758a" : Ui.s(owner, "color"));
@@ -465,6 +487,151 @@ public class MediaDetailActivity extends BaseActivity {
 
         renderComments();
         renderSimilar();
+    }
+
+    private void toggleFavoriteMedia() {
+        if (media == null || actionRunning) return;
+        if (AppData.currentUser == null) {
+            toast(R.string.detail_login_required);
+            goAuth();
+            return;
+        }
+        actionRunning = true;
+        final String id = mediaId;
+        new AsyncTask<Void, Void, Object[]>() {
+            protected Object[] doInBackground(Void... params) {
+                try {
+                    return new Object[]{Api.toggleFavorite(MediaDetailActivity.this, "media", id), null};
+                } catch (Exception e) {
+                    return new Object[]{null, e};
+                }
+            }
+
+            protected void onPostExecute(Object[] result) {
+                actionRunning = false;
+                if (isFinishing()) return;
+                if (result[0] != null) {
+                    AppData.apply((JSONObject) result[0], MediaDetailActivity.this);
+                    JSONObject found = AppData.findMedia(id);
+                    if (found != null) {
+                        media = found;
+                        bind();
+                    }
+                } else if (result[1] != null) {
+                    toast(String.valueOf(((Exception) result[1]).getMessage()));
+                }
+            }
+        }.execute();
+    }
+
+    private void showAddToPlaylist() {
+        if (media == null) return;
+        if (AppData.currentUser == null) {
+            toast(R.string.detail_login_required);
+            goAuth();
+            return;
+        }
+        final String type = Ui.s(media, "type");
+        final java.util.List<JSONObject> mine = AppData.playlistsByUser(AppData.currentUserId);
+        final java.util.List<JSONObject> matching = new java.util.ArrayList<JSONObject>();
+        for (int i = 0; i < mine.size(); i++) {
+            JSONObject p = mine.get(i);
+            if (type.equals(Ui.s(p, "kind"))) matching.add(p);
+        }
+        final String[] labels = new String[matching.size() + 1];
+        for (int i = 0; i < matching.size(); i++) {
+            JSONObject p = matching.get(i);
+            labels[i] = Ui.s(p, "title") + "  (" + Ui.arr(p, "items").length() + ")";
+        }
+        labels[matching.size()] = "+ " + tr("New playlist…", "Playlist nou…");
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Add to playlist", "Adaugă în playlist"))
+            .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int which) {
+                    if (which == matching.size()) {
+                        openNewPlaylistAndAdd();
+                        return;
+                    }
+                    final String pid = Ui.s(matching.get(which), "id");
+                    final String mid = Ui.s(media, "id");
+                    new AsyncTask<Void, Void, Object[]>() {
+                        protected Object[] doInBackground(Void... params) {
+                            try {
+                                return new Object[]{Api.playlistAddItem(MediaDetailActivity.this, pid, mid), null};
+                            } catch (Exception e) {
+                                return new Object[]{null, e};
+                            }
+                        }
+
+                        protected void onPostExecute(Object[] result) {
+                            if (isFinishing()) return;
+                            if (result[0] != null) {
+                                AppData.apply((JSONObject) result[0], MediaDetailActivity.this);
+                                toast(tr("Added to playlist.", "Adăugat în playlist."));
+                            } else if (result[1] != null) {
+                                toast(String.valueOf(((Exception) result[1]).getMessage()));
+                            }
+                        }
+                    }.execute();
+                }
+            })
+            .setNegativeButton(R.string.menu_cancel, null)
+            .show();
+    }
+
+    private void openNewPlaylistAndAdd() {
+        final String type = Ui.s(media, "type");
+        final java.util.List<String> before = new java.util.ArrayList<String>();
+        for (int i = 0; i < AppData.playlists().length(); i++) {
+            JSONObject p = AppData.playlists().optJSONObject(i);
+            if (p != null) before.add(Ui.s(p, "id"));
+        }
+        PlaylistDialogs.showForm(this, null, type, new PlaylistDialogs.OnSubmit() {
+            public void submit(String kind, String title, String desc, String visibility, String cover) {
+                if (title.length() == 0) {
+                    toast(tr("Write a playlist name first.", "Scrie mai întâi un nume pentru playlist."));
+                    return;
+                }
+                final String[] created = {""};
+                final String mid = Ui.s(media, "id");
+                new AsyncTask<Void, Void, Object[]>() {
+                    protected Object[] doInBackground(Void... params) {
+                        try {
+                            JSONObject payload = Api.createPlaylist(MediaDetailActivity.this, type, title, desc, visibility, cover);
+                            // Identify the freshly created playlist from the returned state.
+                            String newId = "";
+                            JSONObject state = payload == null ? null : payload.optJSONObject("state");
+                            JSONArray list = state == null ? new JSONArray() : Ui.arr(state, "playlists");
+                            JSONArray check = list.length() > 0 ? list : AppData.playlists();
+                            for (int i = 0; i < check.length(); i++) {
+                                JSONObject p = check.optJSONObject(i);
+                                if (p == null) continue;
+                                String id = Ui.s(p, "id");
+                                if (!before.contains(id) && AppData.currentUserId.equals(Ui.s(p, "userId"))) {
+                                    newId = id;
+                                    break;
+                                }
+                            }
+                            if (newId.length() == 0) return new Object[]{payload, new Exception("Playlist was created, but could not be added automatically. Open Playlists to add the item.")};
+                            JSONObject after = Api.playlistAddItem(MediaDetailActivity.this, newId, mid);
+                            return new Object[]{after, null};
+                        } catch (Exception e) {
+                            return new Object[]{null, e};
+                        }
+                    }
+
+                    protected void onPostExecute(Object[] result) {
+                        if (isFinishing()) return;
+                        if (result[0] != null) {
+                            AppData.apply((JSONObject) result[0], MediaDetailActivity.this);
+                            toast(tr("Added to new playlist.", "Adăugat în playlistul nou."));
+                        } else if (result[1] != null) {
+                            toast(String.valueOf(((Exception) result[1]).getMessage()));
+                        }
+                    }
+                }.execute();
+            }
+        });
     }
 
     private void renderComments() {

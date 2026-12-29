@@ -15,6 +15,7 @@ import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.MimeTypeMap;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -54,10 +55,15 @@ public class UploadActivity extends BaseActivity {
     private EditText etDesc;
     private EditText etDuration;
     private Spinner spCategory;
+    private Spinner spSubcategory;
     private Button btnPublish;
 
     private String uploadType = "image";
     private String[] currentCategories = IMAGE_CATEGORIES;
+    private String[] currentCategoryLabels = null;
+    private String[] currentSubcategories = new String[0];
+    private String[] currentSubcategoryLabels = new String[0];
+    private List<JSONObject> currentCategoryObjects = null;
     private String selectedName = "";
     private String selectedMime = "";
     private String selectedBase64 = "";
@@ -84,6 +90,7 @@ public class UploadActivity extends BaseActivity {
         etDesc = (EditText) findViewById(R.id.et_desc);
         etDuration = (EditText) findViewById(R.id.et_duration);
         spCategory = (Spinner) findViewById(R.id.sp_category);
+        spSubcategory = (Spinner) findViewById(R.id.sp_subcategory);
         btnPublish = (Button) findViewById(R.id.btn_publish);
 
         findViewById(R.id.btn_back).setOnClickListener(new View.OnClickListener() {
@@ -355,12 +362,89 @@ public class UploadActivity extends BaseActivity {
     }
 
     private void setupCategories() {
-        currentCategories = "video".equals(uploadType) ? VIDEO_CATEGORIES : ("music".equals(uploadType) ? MUSIC_CATEGORIES : IMAGE_CATEGORIES);
+        currentCategoryObjects = null;
+        currentSubcategories = new String[0];
+        currentSubcategoryLabels = new String[0];
+        spSubcategory.setVisibility(View.GONE);
+        List<String> slugs = new ArrayList<String>();
         List<String> labels = new ArrayList<String>();
-        for (int i = 0; i < currentCategories.length; i++) labels.add(categoryLabel(currentCategories[i]));
+        if ("music".equals(uploadType)) {
+            List<JSONObject> genres = AppData.activeGenres();
+            currentCategoryObjects = genres;
+            for (int i = 0; i < genres.size(); i++) {
+                JSONObject g = genres.get(i);
+                String slug = Ui.s(g, "slug");
+                String name = Ui.L(g.optJSONObject("name"), this);
+                if (slug.length() == 0) continue;
+                slugs.add(slug);
+                labels.add(name.length() == 0 ? slug : name);
+            }
+        } else if ("video".equals(uploadType) || "image".equals(uploadType)) {
+            List<JSONObject> cats = AppData.categoriesFor(uploadType);
+            currentCategoryObjects = cats;
+            for (int i = 0; i < cats.size(); i++) {
+                JSONObject c = cats.get(i);
+                String slug = Ui.s(c, "slug");
+                String name = Ui.L(c.optJSONObject("name"), this);
+                if (slug.length() == 0) continue;
+                slugs.add(slug);
+                labels.add(name.length() == 0 ? slug : name);
+            }
+        }
+        if (slugs.isEmpty()) {
+            currentCategoryObjects = null;
+            String[] fallback = "video".equals(uploadType) ? VIDEO_CATEGORIES : ("music".equals(uploadType) ? MUSIC_CATEGORIES : IMAGE_CATEGORIES);
+            for (int i = 0; i < fallback.length; i++) {
+                slugs.add(fallback[i]);
+                labels.add(categoryLabel(fallback[i]));
+            }
+        }
+        currentCategories = slugs.toArray(new String[slugs.size()]);
+        currentCategoryLabels = labels.toArray(new String[labels.size()]);
         ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spCategory.setAdapter(adapter);
+        spCategory.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                updateSubcategories(position);
+            }
+
+            public void onNothingSelected(AdapterView<?> parent) {
+                updateSubcategories(0);
+            }
+        });
+        updateSubcategories(0);
+    }
+
+    private void updateSubcategories(int categoryPos) {
+        currentSubcategories = new String[0];
+        currentSubcategoryLabels = new String[0];
+        if (currentCategoryObjects == null || "music".equals(uploadType) || categoryPos < 0 || categoryPos >= currentCategoryObjects.size()) {
+            spSubcategory.setVisibility(View.GONE);
+            return;
+        }
+        JSONObject cat = currentCategoryObjects.get(categoryPos);
+        org.json.JSONArray subs = Ui.arr(cat, "subcategories");
+        if (subs.length() == 0) {
+            spSubcategory.setVisibility(View.GONE);
+            return;
+        }
+        List<String> slugs = new ArrayList<String>();
+        List<String> labels = new ArrayList<String>();
+        for (int i = 0; i < subs.length(); i++) {
+            JSONObject sc = subs.optJSONObject(i);
+            if (sc == null) continue;
+            String slug = Ui.s(sc, "slug");
+            String name = Ui.L(sc.optJSONObject("name"), this);
+            slugs.add(slug);
+            labels.add(name.length() == 0 ? slug : name);
+        }
+        currentSubcategories = slugs.toArray(new String[slugs.size()]);
+        currentSubcategoryLabels = labels.toArray(new String[labels.size()]);
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spSubcategory.setAdapter(adapter);
+        spSubcategory.setVisibility(labels.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private String categoryLabel(String value) {
@@ -420,6 +504,11 @@ public class UploadActivity extends BaseActivity {
         }
         int pos = spCategory.getSelectedItemPosition();
         String category = currentCategories != null && pos >= 0 && pos < currentCategories.length ? currentCategories[pos] : "funny";
+        String subcategory = "";
+        int subPos = spSubcategory.getSelectedItemPosition();
+        if (spSubcategory.getVisibility() == View.VISIBLE && currentSubcategories != null && subPos >= 0 && subPos < currentSubcategories.length) {
+            subcategory = currentSubcategories[subPos];
+        }
 
         final JSONObject body = new JSONObject();
         try {
@@ -427,6 +516,7 @@ public class UploadActivity extends BaseActivity {
             body.put("title", title);
             body.put("description", desc);
             body.put("category", category);
+            body.put("subcategory", subcategory);
             body.put("duration", duration);
             body.put("fileName", selectedName);
             body.put("mimeType", selectedMime);

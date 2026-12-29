@@ -40,6 +40,7 @@ public class MainActivity extends BaseActivity {
     private TextView profileFollowersCount;
     private TextView profileUploadsHint;
     private LinearLayout profileMusicRow;
+    private TextView profilePlaylistsBtn;
     private TextView profileMusicTitle;
     private TextView profileMusicSub;
     private TextView profileMusicButton;
@@ -87,6 +88,7 @@ public class MainActivity extends BaseActivity {
         profileUploadsCount = (TextView) findViewById(R.id.profile_uploads_count);
         profileFollowersCount = (TextView) findViewById(R.id.profile_followers_count);
         profileUploadsHint = (TextView) findViewById(R.id.profile_uploads_hint);
+        profilePlaylistsBtn = (TextView) findViewById(R.id.profile_playlists_btn);
         profileMusicRow = (LinearLayout) findViewById(R.id.profile_music_row);
         profileMusicTitle = (TextView) findViewById(R.id.profile_music_title);
         profileMusicSub = (TextView) findViewById(R.id.profile_music_sub);
@@ -381,6 +383,16 @@ public class MainActivity extends BaseActivity {
         profileUploadsCount.setText(String.valueOf(AppData.countUploads(uid)));
         profileFollowersCount.setText(String.valueOf(Ui.arr(u, "followers").length()));
         profileUploadsHint.setText("@" + Ui.s(u, "username"));
+        final String profileUid = uid;
+        int playlistCount = AppData.playlistsByUser(uid).size();
+        profilePlaylistsBtn.setText(tr("Playlists", "Playlisturi") + " · " + playlistCount + "  ▸");
+        profilePlaylistsBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Intent pi = new Intent(MainActivity.this, PlaylistsActivity.class);
+                pi.putExtra("userId", profileUid);
+                startActivity(pi);
+            }
+        });
         GradientDrawable cover = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{0xff2d4d5c, 0xff6b4a35, 0xff7d2c4e});
         profileCover.setBackgroundDrawable(cover);
@@ -743,61 +755,86 @@ public class MainActivity extends BaseActivity {
 
     private void showMenu() {
         final boolean logged = AppData.currentUser != null;
-        final String[] items = new String[]{
-            getString(R.string.menu_home),
-            getString(R.string.menu_refresh),
-            getString(R.string.menu_search),
-            getString(R.string.menu_faq),
-            getString(R.string.menu_downloads),
-            getString(R.string.menu_rules),
-            getString(logged ? R.string.menu_my_account : R.string.menu_account),
-            "Messages",
-            getString(R.string.menu_language),
-            getString(R.string.menu_signout)
-        };
+        final java.util.ArrayList<String> list = new java.util.ArrayList<String>();
+        list.add(getString(R.string.menu_home));
+        list.add(getString(R.string.menu_refresh));
+        list.add(getString(R.string.menu_search));
+        list.add(getString(R.string.menu_faq));
+        list.add(getString(R.string.menu_downloads));
+        list.add(getString(R.string.menu_rules));
+        final int iBrowse = list.size();
+        list.add(tr("Genres & categories", "Genuri și categorii"));
+        final int iRadio = list.size();
+        list.add(tr("Radio", "Radio"));
+        final int iPlaylists = list.size();
+        list.add(tr("Playlists", "Playlisturi"));
+        final int iAdmin = list.size();
+        if (AppData.isAdmin()) list.add(tr("Admin library", "Bibliotecă admin"));
+        final int iAccount = list.size();
+        list.add(getString(logged ? R.string.menu_my_account : R.string.menu_account));
+        final int iMessages = list.size();
+        list.add("Messages");
+        final int iLang = list.size();
+        list.add(getString(R.string.menu_language));
+        final int iOut = list.size();
+        list.add(getString(R.string.menu_signout));
+        final String[] items = list.toArray(new String[list.size()]);
         new AlertDialog.Builder(this)
             .setTitle(R.string.app_name)
             .setItems(items, new android.content.DialogInterface.OnClickListener() {
                 public void onClick(android.content.DialogInterface dialog, int which) {
-                    switch (which) {
-                        case 0:
-                            currentTab = "feed";
-                            currentFilter = "all";
-                            searchQuery = "";
-                            profileUserId = null;
-                            render();
-                            loadData(false);
-                            break;
-                        case 1:
-                            loadData(true);
-                            break;
-                        case 2:
-                            showSearchDialog();
-                            break;
-                        case 3:
-                            openInfo("faq");
-                            break;
-                        case 4:
-                            openInfo("downloads");
-                            break;
-                        case 5:
-                            openInfo("rules");
-                            break;
-                        case 6:
-                            if (AppData.currentUser == null) goAuth();
-                            else openInfo("account");
-                            break;
-                        case 7:
-                            startActivity(new Intent(MainActivity.this, MessagesActivity.class));
-                            break;
-                        case 8:
-                            toggleLanguage();
-                            break;
-                        case 9:
-                            if (AppData.currentUser == null) toast(R.string.menu_not_signed_in);
-                            else doLogout();
-                            break;
+                    if (which == 0) {
+                        currentTab = "feed";
+                        currentFilter = "all";
+                        searchQuery = "";
+                        profileUserId = null;
+                        render();
+                        loadData(false);
+                    } else if (which == 1) {
+                        loadData(true);
+                    } else if (which == 2) {
+                        showSearchDialog();
+                    } else if (which == 3) {
+                        openInfo("faq");
+                    } else if (which == 4) {
+                        openInfo("downloads");
+                    } else if (which == 5) {
+                        openInfo("rules");
+                    } else if (which == iBrowse) {
+                        openBrowsePicker();
+                    } else if (which == iRadio) {
+                        startActivity(new Intent(MainActivity.this, RadioActivity.class));
+                    } else if (which == iPlaylists) {
+                        startActivity(new Intent(MainActivity.this, PlaylistsActivity.class));
+                    } else if (which == iAdmin) {
+                        startActivity(new Intent(MainActivity.this, AdminLibraryActivity.class));
+                    } else if (which == iAccount) {
+                        if (AppData.currentUser == null) goAuth();
+                        else openInfo("account");
+                    } else if (which == iMessages) {
+                        startActivity(new Intent(MainActivity.this, MessagesActivity.class));
+                    } else if (which == iLang) {
+                        toggleLanguage();
+                    } else if (which == iOut) {
+                        if (AppData.currentUser == null) toast(R.string.menu_not_signed_in);
+                        else doLogout();
                     }
+                }
+            })
+            .setNegativeButton(R.string.menu_cancel, null)
+            .show();
+    }
+
+    private void openBrowsePicker() {
+        final String[] kinds = {"music", "video", "image"};
+        String[] labels = {tr("Music genres", "Genuri muzicale"), tr("Video categories", "Categorii video"), tr("Image categories", "Categorii imagini")};
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Browse library", "Răsfoiește biblioteca"))
+            .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    Intent i = new Intent(MainActivity.this, LibraryActivity.class);
+                    i.putExtra("kind", kinds[which]);
+                    startActivity(i);
                 }
             })
             .setNegativeButton(R.string.menu_cancel, null)

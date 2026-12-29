@@ -420,6 +420,7 @@ public final class Api {
         String title = input.optString("title", "").trim();
         String desc = input.optString("description", "").trim();
         String category = input.optString("category", "funny");
+        String subcategory = input.optString("subcategory", "");
         String mime = input.optString("mimeType", "image/jpeg");
         String fileName = input.optString("fileName", "file");
         String thumb = input.optString("thumb", "");
@@ -456,6 +457,7 @@ public final class Api {
             args.put("p_title", title);
             args.put("p_description", desc);
             args.put("p_category", category);
+            args.put("p_subcategory", subcategory);
             args.put("p_thumb", thumb);
             args.put("p_file_url", fileUrl);
             args.put("p_mime_type", mime);
@@ -620,6 +622,100 @@ public final class Api {
             throw new ApiException(400, "music", "Invalid music data.");
         }
         return gateway(c, "POST", "action=setmusic", body, token);
+    }
+
+    // ------------------------------------------------------------------
+    // Expansion helpers: favorites, playlists, radio admin and library admin
+    // ------------------------------------------------------------------
+    private static JSONObject rpcPayload(Context c, String fn, JSONObject args) throws ApiException {
+        String token = Prefs.token(c);
+        if (token.length() == 0) throw new ApiException(401, "auth.required", "Sign in required.");
+        rpc(c, token, fn, args == null ? new JSONObject() : args);
+        return buildPayload(c, token, null);
+    }
+
+    private static JSONObject args(Object... pairs) {
+        JSONObject a = new JSONObject();
+        try {
+            for (int i = 0; i + 1 < pairs.length; i += 2) {
+                Object v = pairs[i + 1];
+                if (v == null) a.put(String.valueOf(pairs[i]), JSONObject.NULL);
+                else a.put(String.valueOf(pairs[i]), v);
+            }
+        } catch (Exception ignored) {
+        }
+        return a;
+    }
+
+    public static JSONObject toggleFavorite(Context c, String entityType, String entityId) throws ApiException {
+        return rpcPayload(c, "trilora_toggle_favorite", args("p_entity_type", entityType, "p_entity_id", entityId));
+    }
+
+    public static JSONObject createPlaylist(Context c, String kind, String title, String description, String visibility, String coverUrl) throws ApiException {
+        return rpcPayload(c, "trilora_create_playlist", args(
+            "p_kind", kind, "p_title", title, "p_description", description == null ? "" : description,
+            "p_visibility", visibility, "p_cover_url", coverUrl == null ? "" : coverUrl));
+    }
+
+    public static JSONObject updatePlaylist(Context c, String id, String title, String description, String visibility, String coverUrl) throws ApiException {
+        return rpcPayload(c, "trilora_update_playlist", args(
+            "p_playlist_id", id, "p_title", title, "p_description", description,
+            "p_visibility", visibility, "p_cover_url", coverUrl));
+    }
+
+    public static JSONObject deletePlaylist(Context c, String id) throws ApiException {
+        return rpcPayload(c, "trilora_delete_playlist", args("p_playlist_id", id));
+    }
+
+    public static JSONObject playlistAddItem(Context c, String playlistId, String mediaId) throws ApiException {
+        return rpcPayload(c, "trilora_playlist_add_item", args("p_playlist_id", playlistId, "p_media_id", mediaId));
+    }
+
+    public static JSONObject playlistRemoveItem(Context c, String playlistId, String mediaId) throws ApiException {
+        return rpcPayload(c, "trilora_playlist_remove_item", args("p_playlist_id", playlistId, "p_media_id", mediaId));
+    }
+
+    public static JSONObject playlistReorder(Context c, String playlistId, JSONArray mediaIds) throws ApiException {
+        return rpcPayload(c, "trilora_playlist_reorder", args("p_playlist_id", playlistId, "p_media_ids", mediaIds));
+    }
+
+    public static JSONObject togglePlaylistFollow(Context c, String playlistId) throws ApiException {
+        return rpcPayload(c, "trilora_toggle_playlist_follow", args("p_playlist_id", playlistId));
+    }
+
+    public static JSONObject setPlaylistSettings(Context c, String playlistId, Boolean shuffle, Boolean pinned) throws ApiException {
+        return rpcPayload(c, "trilora_set_playlist_settings", args("p_playlist_id", playlistId, "p_shuffle", shuffle, "p_pinned", pinned));
+    }
+
+    public static JSONObject adminSaveGenre(Context c, String slug, String nameEn, String nameRo, String descEn, String descRo, String groupKey, String icon, int sortOrder, boolean active) throws ApiException {
+        return rpcPayload(c, "trilora_admin_save_genre", args(
+            "p_slug", slug, "p_name_en", nameEn, "p_name_ro", nameRo, "p_desc_en", descEn, "p_desc_ro", descRo,
+            "p_group_key", groupKey, "p_icon", icon, "p_sort_order", Integer.valueOf(sortOrder), "p_active", Boolean.valueOf(active)));
+    }
+
+    public static JSONObject adminDeleteGenre(Context c, String slug) throws ApiException {
+        return rpcPayload(c, "trilora_admin_delete_genre", args("p_slug", slug));
+    }
+
+    public static JSONObject adminSaveStation(Context c, String slug, String nameEn, String nameRo, String genreSlug, String descEn, String descRo, String artworkUrl, int sortOrder, boolean active) throws ApiException {
+        return rpcPayload(c, "trilora_admin_save_station", args(
+            "p_slug", slug, "p_name_en", nameEn, "p_name_ro", nameRo, "p_genre_slug", genreSlug.length() == 0 ? null : genreSlug,
+            "p_desc_en", descEn, "p_desc_ro", descRo, "p_artwork_url", artworkUrl,
+            "p_sort_order", Integer.valueOf(sortOrder), "p_active", Boolean.valueOf(active)));
+    }
+
+    public static JSONObject adminDeleteStation(Context c, String slug) throws ApiException {
+        return rpcPayload(c, "trilora_admin_delete_station", args("p_slug", slug));
+    }
+
+    public static JSONObject adminAddRadioTrack(Context c, String stationId, String title, String artist, String album, String artworkUrl, String audioUrl, int duration) throws ApiException {
+        return rpcPayload(c, "trilora_admin_add_radio_track", args(
+            "p_station_id", stationId, "p_title", title, "p_artist", artist, "p_album", album,
+            "p_artwork_url", artworkUrl, "p_audio_url", audioUrl, "p_duration", Integer.valueOf(duration)));
+    }
+
+    public static JSONObject adminRemoveRadioTrack(Context c, String trackId) throws ApiException {
+        return rpcPayload(c, "trilora_admin_remove_radio_track", args("p_track_id", trackId));
     }
 
     // ------------------------------------------------------------------

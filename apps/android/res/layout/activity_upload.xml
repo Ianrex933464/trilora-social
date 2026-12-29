@@ -284,6 +284,15 @@
                     android:background="@drawable/bg_input"
                     android:padding="4dp" />
 
+                <Spinner
+                    android:id="@+id/sp_subcategory"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_input"
+                    android:padding="4dp"
+                    android:visibility="gone" />
+
                 <EditText
                     android:id="@+id/et_duration"
                     android:layout_width="match_parent"

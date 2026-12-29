@@ -278,6 +278,20 @@
                     </LinearLayout>
                 </FrameLayout>
 
+                <TextView
+                    android:id="@+id/profile_playlists_btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#1b232b"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:paddingBottom="10dp"
+                    android:paddingTop="10dp"
+                    android:text="Playlists"
+                    android:textColor="#8fe39b"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:id="@+id/profile_music_row"
                     android:layout_width="match_parent"

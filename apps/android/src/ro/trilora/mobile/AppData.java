@@ -211,4 +211,111 @@ public final class AppData {
         if (out.size() > limit) return out.subList(0, limit);
         return out;
     }
+
+    // ------------------------------------------------------- Expansion helpers
+    public static JSONArray genres() { return Ui.arr(state, "genres"); }
+    public static JSONArray categories() { return Ui.arr(state, "categories"); }
+    public static JSONArray radioStations() { return Ui.arr(state, "radioStations"); }
+    public static JSONArray playlists() { return Ui.arr(state, "playlists"); }
+    public static JSONArray favorites() { return Ui.arr(state, "favorites"); }
+    public static JSONArray playlistSettings() { return Ui.arr(state, "playlistSettings"); }
+
+    public static boolean isAdmin() {
+        return currentUser != null && "admin".equals(Ui.s(currentUser, "role"));
+    }
+
+    public static JSONObject findPlaylist(String id) {
+        if (id == null) return null;
+        JSONArray a = playlists();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && id.equals(Ui.s(o, "id"))) return o;
+        }
+        return null;
+    }
+
+    public static JSONObject findStation(String id) {
+        if (id == null) return null;
+        JSONArray a = radioStations();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && id.equals(Ui.s(o, "id"))) return o;
+        }
+        return null;
+    }
+
+    public static JSONObject findGenre(String slug) {
+        if (slug == null) return null;
+        JSONArray a = genres();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && slug.equals(Ui.s(o, "slug"))) return o;
+        }
+        return null;
+    }
+
+    public static List<JSONObject> categoriesFor(String kind) {
+        List<JSONObject> out = new ArrayList<JSONObject>();
+        JSONArray a = categories();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            if (kind != null && !kind.equals(Ui.s(o, "kind"))) continue;
+            if (!o.optBoolean("active", true)) continue;
+            out.add(o);
+        }
+        return out;
+    }
+
+    public static List<JSONObject> activeGenres() {
+        List<JSONObject> out = new ArrayList<JSONObject>();
+        JSONArray a = genres();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && o.optBoolean("active", true)) out.add(o);
+        }
+        return out;
+    }
+
+    public static boolean isFavorite(String entityType, String entityId) {
+        JSONArray a = favorites();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && entityType.equals(Ui.s(o, "entityType")) && entityId.equals(Ui.s(o, "entityId"))) return true;
+        }
+        return false;
+    }
+
+    public static List<JSONObject> playlistsByUser(String userId) {
+        List<JSONObject> out = new ArrayList<JSONObject>();
+        JSONArray a = playlists();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && userId != null && userId.equals(Ui.s(o, "userId"))) out.add(o);
+        }
+        return out;
+    }
+
+    public static List<JSONObject> mediaForPlaylist(JSONObject playlist) {
+        List<JSONObject> out = new ArrayList<JSONObject>();
+        if (playlist == null) return out;
+        JSONArray items = Ui.arr(playlist, "items");
+        List<JSONObject> sorted = new ArrayList<JSONObject>();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null) sorted.add(item);
+        }
+        Collections.sort(sorted, new Comparator<JSONObject>() {
+            public int compare(JSONObject a, JSONObject b) {
+                int ap = a.optInt("position", 0);
+                int bp = b.optInt("position", 0);
+                return ap == bp ? 0 : (ap < bp ? -1 : 1);
+            }
+        });
+        for (int i = 0; i < sorted.size(); i++) {
+            JSONObject m = findMedia(Ui.s(sorted.get(i), "mediaId"));
+            if (m != null) out.add(m);
+        }
+        return out;
+    }
 }
