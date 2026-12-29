@@ -2,6 +2,7 @@ import { AuthModal, Toasts } from './components/ui';
 import { Footer, Header, Quicklist } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
 import { CategoryPage } from './pages/CategoryPage';
+import { DonatePage } from './pages/DonatePage';
 import { NotFoundPage } from './pages/HelpPage';
 import { DownloadsPage, FAQPage, RulesPage } from './pages/InfoPages';
 import { HomePage } from './pages/HomePage';
@@ -63,6 +64,8 @@ function RoutedPage() {
       return segments.length === 1 ? <DownloadsPage /> : <NotFoundPage />;
     case 'rules':
       return segments.length === 1 ? <RulesPage /> : <NotFoundPage />;
+    case 'donate':
+      return segments.length === 1 ? <DonatePage /> : <NotFoundPage />;
     case 'account':
       return segments.length === 1 ? <AccountPage initialMode={query.get('mode') ?? undefined} /> : <NotFoundPage />;
     default:

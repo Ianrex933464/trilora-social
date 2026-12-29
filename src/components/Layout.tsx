@@ -180,7 +180,21 @@ export function Header({ pathname }: { pathname: string }) {
           </form>
 
           <nav className="main-nav" aria-label={t('footer.sections')}>
-            {NAV_ITEMS.map((item) => (
+            <a
+              href="#/"
+              className={`nav-tab nav-tab-home ${isActive('/') ? 'active' : ''}`}
+              aria-current={isActive('/') ? 'page' : undefined}
+            >
+              {t('nav.home')}
+            </a>
+            <a
+              href="#/donate"
+              className={`nav-tab nav-tab-donate ${isActive('/donate') ? 'active' : ''}`}
+              aria-current={isActive('/donate') ? 'page' : undefined}
+            >
+              <Icon name="coffee" size={12} /> Buy me a coffee
+            </a>
+            {NAV_ITEMS.slice(1).map((item) => (
               <a
                 key={item.key}
                 href={item.href}

@@ -48,6 +48,8 @@ export type IconName =
   | 'edit'
   | 'settings'
   | 'youtube'
+  | 'coffee'
+  | 'copy'
   | 'shuffle';
 
 const icons: Record<IconName, ReactNode> = {
@@ -250,6 +252,19 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <rect x="2.5" y="5.5" width="19" height="13" rx="3.4" />
       <path d="M10 9.1 15.2 12 10 14.9V9.1z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  coffee: (
+    <>
+      <path d="M5 8.5h11v5.8a4.7 4.7 0 0 1-4.7 4.7H9.7A4.7 4.7 0 0 1 5 14.3V8.5z" />
+      <path d="M16 10h1.8a2.7 2.7 0 0 1 0 5.4H16" />
+      <path d="M8 4.2c0 1-.8 1.2-.8 2M11.5 4.2c0 1-.8 1.2-.8 2" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="11.5" height="12" rx="1.5" />
+      <path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" />
     </>
   ),
   shuffle: (
