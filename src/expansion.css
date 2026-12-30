@@ -31,10 +31,15 @@
 .category-shown { font-size: .82rem; color: #555; }
 .category-track-list { margin-top: 8px; }
 .category-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; padding-top: 12px; border-top: 2px dashed #ddd; font-size: .82rem; }
-.radio-hero, .playlists-hero { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 22px 26px; border: 3px solid var(--ink, #1b1b2f); border-radius: 18px; margin-bottom: 18px; box-shadow: 5px 5px 0 var(--ink, #1b1b2f); background: linear-gradient(135deg, #ffe9a8, #ffc8dd); }
-.radio-hero h1, .playlists-hero h1 { margin: 4px 0 6px; }
-.radio-hero p, .playlists-hero p { margin: 0; max-width: 680px; }
-.radio-hero-emoji, .playlists-hero-icon { font-size: 3.2rem; }
+.radio-hero, .playlists-hero { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 18px 22px; margin-bottom: 16px; border: 1px solid var(--border, #d9dcde); border-radius: 4px; background: linear-gradient(120deg, #e8f2fa 0%, #f7fafc 55%, #dcebf7 100%); color: var(--text, #3d4042); }
+.playlists-hero { background: linear-gradient(120deg, #e9f3d4 0%, #f8faf2 55%, #e6f0f8 100%); }
+[data-theme='dark'] .radio-hero { background: linear-gradient(120deg, #20313d 0%, #232b2e 55%, #243845 100%); }
+[data-theme='dark'] .playlists-hero { background: linear-gradient(120deg, #2a3620 0%, #242a26 55%, #22313c 100%); }
+.radio-hero h1, .playlists-hero h1 { margin: 4px 0 6px; color: var(--text-strong, #1d2022); font-size: 25px; font-weight: normal; letter-spacing: -0.2px; line-height: 1.25; text-transform: uppercase; }
+.radio-hero p, .playlists-hero p { margin: 0; max-width: 680px; color: var(--text, #3d4042); font-size: 12px; }
+.radio-hero .breadcrumb, .playlists-hero .breadcrumb { margin-bottom: 8px; color: var(--muted, #74797d); font-size: 11px; }
+.radio-hero .breadcrumb a, .playlists-hero .breadcrumb a { color: var(--link, #1468a3); }
+.radio-hero-emoji, .playlists-hero-icon { font-size: 2.6rem; }
 .radio-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
 .radio-stations { min-width: 0; border: 2px solid var(--ink, #1b1b2f); border-radius: 16px; background: #fff; padding: 14px; position: sticky; top: 90px; }
 .radio-stations h2 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
@@ -84,7 +89,6 @@
 .radio-track-meta strong { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .radio-track-meta small { font-size: .74rem; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .radio-track-time { flex: 0 0 auto; font-size: .76rem; font-variant-numeric: tabular-nums; color: #555; }
-.playlists-hero { background: linear-gradient(135deg, #e0e7ff, #fbcfe8); }
 .playlists-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .playlists-toolbar .pill-tabs { margin: 0; }
 .playlists-toolbar > .btn { margin-left: auto; }
