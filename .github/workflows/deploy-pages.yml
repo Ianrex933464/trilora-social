@@ -1,7 +1,8 @@
 name: Deploy website to GitHub Pages
 
-# Builds the website and Cydia repository from this repository on every push
-# to main and deploys dist/web to GitHub Pages.
+# Builds the website from this repository on every push to main, rebuilds the
+# Cydia repo from the fresh website build, and deploys dist/web to GitHub Pages.
+# This no longer depends on an external Supabase storage bundle.
 on:
   push:
     branches: [main]
@@ -32,6 +33,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Set up Java for the Android build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build Android APK
+        env:
+          VERSION_NAME: 1.4.0
+          VERSION_CODE: '8'
+          TRILORA_ANDROID_KEYSTORE: ${{ github.workspace }}/apps/android/trilora-dev.keystore
+          TRILORA_KEYSTORE_PASS: trilora-dev-pass
+        run: bash apps/android/build.sh
+
       - name: Build website
         run: npm run build
 
@@ -50,6 +71,8 @@ jobs:
           test -f dist/web/repo/debs/com.trilora.webclip_1.2.0_iphoneos-arm.deb
           test -f dist/web/repo/app/trilora-app.tar.gz
           test -f dist/web/images/mp3-thumbnail.jpg
+          test -f dist/web/audio/demo-track.mp3
+          test -f dist/web/downloads/trilora-android-1.4.0.apk
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

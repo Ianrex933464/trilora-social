@@ -52,6 +52,7 @@ for arch in $ARCHS; do
     -isysroot "$SDK_PATH" \
     -fobjc-arc -O2 -Wall \
     -framework UIKit -framework Foundation -framework CoreGraphics -framework QuartzCore \
+    -framework MediaPlayer \
     -o "$BUILD/$arch/TRILORA" $SOURCES
   SLICES="$SLICES $BUILD/$arch/TRILORA"
 done
