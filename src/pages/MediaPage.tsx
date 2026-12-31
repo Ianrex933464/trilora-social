@@ -44,6 +44,7 @@ export function MediaPage({ id }: { id: string }) {
     runAction,
   } = useStore();
   const [commentText, setCommentText] = useState('');
+  const [failedVideoId, setFailedVideoId] = useState<string | null>(null);
 
   const item = state.media.find((entry) => entry.id === id);
   if (!item) {
@@ -153,8 +154,15 @@ export function MediaPage({ id }: { id: string }) {
                 controls
                 playsInline
                 preload="metadata"
+                onError={() => setFailedVideoId(item.id)}
               />
             </div>
+          )}
+
+          {item.type === 'video' && item.fileUrl && failedVideoId === item.id && (
+            <p className="video-error-note" role="alert">
+              <Icon name="info" size={12} /> {tx('This video uses an old codec that this browser cannot play. Upload it again and TRILORA will convert it automatically.', 'Acest video folosește un codec vechi pe care browserul nu îl poate reda. Încarcă-l din nou și TRILORA îl va converti automat.')}
+            </p>
           )}
 
           {item.type === 'video' && !item.fileUrl && (
