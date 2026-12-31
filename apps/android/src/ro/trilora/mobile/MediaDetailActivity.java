@@ -17,8 +17,10 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.MediaController;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.VideoView;
 import java.net.URLEncoder;
 import java.util.List;
 import org.json.JSONArray;
@@ -55,6 +57,11 @@ public class MediaDetailActivity extends BaseActivity {
     private LinearLayout commentsContainer;
     private LinearLayout similarContainer;
     private SeekBar seekTimeline;
+    private VideoView videoView;
+    private MediaController videoController;
+    private boolean videoPrepared = false;
+    private boolean videoPendingPlay = false;
+    private String videoUrl = "";
 
     private String mediaId;
     private JSONObject media;
@@ -72,7 +79,14 @@ public class MediaDetailActivity extends BaseActivity {
     private final Runnable ticker = new Runnable() {
         public void run() {
             if (!playing || media == null) return;
-            if (audioPlayer != null && audioPrepared) {
+            if (videoView != null && videoPrepared) {
+                try {
+                    positionSec = videoView.getCurrentPosition() / 1000;
+                } catch (Exception ignored) {
+                }
+                int d = durationSec();
+                if (positionSec > d) positionSec = d;
+            } else if (audioPlayer != null && audioPrepared) {
                 try {
                     positionSec = audioPlayer.getCurrentPosition() / 1000;
                 } catch (Exception ignored) {
@@ -116,6 +130,8 @@ public class MediaDetailActivity extends BaseActivity {
         commentsContainer = (LinearLayout) findViewById(R.id.comments_container);
         similarContainer = (LinearLayout) findViewById(R.id.similar_container);
         seekTimeline = (SeekBar) findViewById(R.id.seek_timeline);
+        videoView = (VideoView) findViewById(R.id.media_video);
+        videoController = new MediaController(this);
 
         mediaId = getIntent().getStringExtra("mediaId");
         findViewById(R.id.btn_back).setOnClickListener(new View.OnClickListener() {
@@ -128,6 +144,13 @@ public class MediaDetailActivity extends BaseActivity {
                 togglePlay();
             }
         });
+        if (videoView != null) {
+            videoView.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    togglePlay();
+                }
+            });
+        }
         mediaImage.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (media != null && "image".equals(Ui.s(media, "type"))) {
@@ -154,7 +177,12 @@ public class MediaDetailActivity extends BaseActivity {
             public void onStopTrackingTouch(SeekBar seekBar) {
                 if (media == null) return;
                 int ms = positionSec * 1000;
-                if (audioPlayer != null && audioPrepared) {
+                if (videoView != null && videoPrepared) {
+                    try {
+                        videoView.seekTo(ms);
+                    } catch (Exception ignored) {
+                    }
+                } else if (audioPlayer != null && audioPrepared) {
                     try {
                         audioPlayer.seekTo(ms);
                     } catch (Exception ignored) {
@@ -247,6 +275,13 @@ public class MediaDetailActivity extends BaseActivity {
     }
 
     private int durationSec() {
+        if (videoView != null && videoPrepared) {
+            try {
+                int ms = videoView.getDuration();
+                if (ms > 0) return ms / 1000;
+            } catch (Exception ignored) {
+            }
+        }
         if (audioPlayer != null && audioPrepared) {
             try {
                 int ms = audioPlayer.getDuration();
@@ -268,12 +303,24 @@ public class MediaDetailActivity extends BaseActivity {
         if (progress > 100) progress = 100;
         seekTimeline.setProgress(progress);
         bigPlay.setText(playing ? "II" : "▶");
+        if (videoView != null) {
+            boolean showVideo = videoPrepared && videoUrl.length() > 0;
+            videoView.setVisibility(showVideo ? View.VISIBLE : View.GONE);
+            mediaImage.setVisibility(showVideo ? View.INVISIBLE : View.VISIBLE);
+        }
     }
 
     private void pausePlayback() {
         playing = false;
         audioPendingPlay = false;
+        videoPendingPlay = false;
         handler.removeCallbacks(ticker);
+        if (videoView != null && videoPrepared) {
+            try {
+                if (videoView.isPlaying()) videoView.pause();
+            } catch (Exception ignored) {
+            }
+        }
         if (audioPlayer != null && audioPrepared) {
             try {
                 if (audioPlayer.isPlaying()) audioPlayer.pause();
@@ -305,6 +352,29 @@ public class MediaDetailActivity extends BaseActivity {
             audioPlayer = null;
         }
         audioUrl = "";
+        releaseVideo();
+    }
+
+    private void releaseVideo() {
+        handler.removeCallbacks(ticker);
+        if (videoView != null) {
+            try {
+                videoView.stopPlayback();
+            } catch (Exception ignored) {
+            }
+            try {
+                videoView.setVisibility(View.GONE);
+            } catch (Exception ignored) {
+            }
+        }
+        if (videoPrepared) {
+            playing = false;
+            positionSec = 0;
+        }
+        videoPendingPlay = false;
+        videoPrepared = false;
+        videoUrl = "";
+        if (mediaImage != null) mediaImage.setVisibility(View.VISIBLE);
     }
 
     private void togglePlay() {
@@ -312,6 +382,14 @@ public class MediaDetailActivity extends BaseActivity {
         String type = Ui.s(media, "type");
         if ("image".equals(type)) return;
         String raw = Ui.s(media, "fileUrl");
+        if ("video".equals(type) && videoView != null) {
+            if (raw.length() == 0) {
+                toast(tr("No video file for this post.", "Această postare nu are fișier video."));
+                return;
+            }
+            toggleVideoPlayback(Api.resolve(this, raw));
+            return;
+        }
         if (raw.length() == 0) raw = Ui.s(media, "url");
         if (raw.length() == 0 && "music".equals(type)) raw = DEMO_AUDIO_URL;
         if (raw.length() == 0) {
@@ -402,11 +480,91 @@ public class MediaDetailActivity extends BaseActivity {
         }
     }
 
+    private void toggleVideoPlayback(final String url) {
+        if (videoUrl.equals(url) && videoPrepared) {
+            if (playing) {
+                pausePlayback();
+                return;
+            }
+            try {
+                videoView.start();
+                playing = true;
+                updateTimeline();
+                handler.removeCallbacks(ticker);
+                handler.post(ticker);
+                return;
+            } catch (Exception e) {
+                releaseAudio();
+            }
+        }
+        releaseAudio();
+        videoUrl = url;
+        positionSec = 0;
+        videoPendingPlay = true;
+        try {
+            videoView.setMediaController(videoController);
+            videoView.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+                public void onPrepared(android.media.MediaPlayer player) {
+                    videoPrepared = true;
+                    if (pendingSeekSec >= 0) {
+                        try { videoView.seekTo(pendingSeekSec * 1000); } catch (Exception ignored) {}
+                        pendingSeekSec = -1;
+                    }
+                    if (videoPendingPlay) {
+                        try {
+                            videoView.start();
+                            playing = true;
+                            handler.removeCallbacks(ticker);
+                            handler.post(ticker);
+                        } catch (Exception ignored) {
+                        }
+                        videoPendingPlay = false;
+                    }
+                    updateTimeline();
+                }
+            });
+            videoView.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                public void onCompletion(android.media.MediaPlayer player) {
+                    playing = false;
+                    videoPendingPlay = false;
+                    positionSec = 0;
+                    handler.removeCallbacks(ticker);
+                    try { videoView.seekTo(0); } catch (Exception ignored) {}
+                    updateTimeline();
+                }
+            });
+            videoView.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
+                public boolean onError(android.media.MediaPlayer player, int what, int extra) {
+                    boolean oldCodec = what == android.media.MediaPlayer.MEDIA_ERROR_UNSUPPORTED || extra == android.media.MediaPlayer.MEDIA_ERROR_UNSUPPORTED;
+                    releaseAudio();
+                    toast(oldCodec
+                        ? tr("This video uses an old codec that this phone cannot play. Upload it again and TRILORA will convert it.", "Acest video folosește un codec vechi pe care telefonul nu îl poate reda. Încarcă-l din nou și TRILORA îl va converti.")
+                        : tr("Could not play the video. Check the connection and try again.", "Nu am putut reda videoclipul. Verifică conexiunea și încearcă din nou."));
+                    updateTimeline();
+                    return true;
+                }
+            });
+            videoView.setVideoURI(android.net.Uri.parse(url));
+            videoView.requestFocus();
+            updateTimeline();
+        } catch (Exception e) {
+            releaseAudio();
+            toast(tr("Could not play the video. Check the connection and try again.", "Nu am putut reda videoclipul. Verifică conexiunea și încearcă din nou."));
+            updateTimeline();
+        }
+    }
+
     private void bind() {
         if (media == null) return;
         final JSONObject m = media;
         String type = Ui.s(m, "type");
         boolean isImage = "image".equals(type);
+        if (videoView != null && !"video".equals(type) && videoUrl.length() > 0) {
+            pausePlayback();
+            releaseVideo();
+            media = m;
+            updateTimeline();
+        }
         int duration = m.optInt("duration", 0);
         String thumb = Ui.s(m, "thumb");
         if (isImage) {
@@ -442,6 +600,8 @@ public class MediaDetailActivity extends BaseActivity {
             bigPlay.setVisibility(View.GONE);
             timelineRow.setVisibility(View.GONE);
             tvDurationMeta.setVisibility(View.GONE);
+            if (videoView != null) videoView.setVisibility(View.GONE);
+            mediaImage.setVisibility(View.VISIBLE);
         } else {
             bigPlay.setVisibility(View.VISIBLE);
             timelineRow.setVisibility(View.VISIBLE);
@@ -854,6 +1014,13 @@ public class MediaDetailActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         releaseAudio();
+        if (videoView != null) {
+            try {
+                videoView.setOnErrorListener(null);
+                videoView.stopPlayback();
+            } catch (Exception ignored) {
+            }
+        }
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
