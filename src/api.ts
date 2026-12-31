@@ -674,7 +674,7 @@ const ANDROID_CURRENT: ReleaseEntry = {
   minOs: 'Android 4.0 (API 14)+',
   releasedAt: '2026-12-31',
   sizeBytes: 199237,
-  sha256: '8e14937d5c3c1247cfd4943178463ec85f7fc444b32a6216a62b08f50018c605',
+  sha256: null,
   available: true,
   extraDownloads: [],
   instructions: [
