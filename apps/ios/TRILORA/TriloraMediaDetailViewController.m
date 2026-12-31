@@ -1,6 +1,7 @@
 #import "TriloraViewControllers.h"
 #import "TriloraConfig.h"
 #import "TriloraApi.h"
+#import <MediaPlayer/MediaPlayer.h>
 
 static NSString *TRDetailTypeName(NSString *type) {
     if ([@"video" isEqualToString:type]) return @"Video";
@@ -31,6 +32,8 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
     BOOL _actionRunning;
     NSTimer *_timer;
     UITextField *_commentField;
+    MPMoviePlayerController *_movie;
+    NSString *_movieURL;
 }
 
 - (id)initWithMediaId:(NSString *)mediaId {
@@ -100,6 +103,11 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
     if (!m) return;
     CGFloat w = _scroll.bounds.size.width;
     BOOL isImage = [@"image" isEqualToString:TRStr(m, @"type")];
+    NSString *mediaURL = isImage ? @"" : TRResolveURL(TRStr(m, @"fileUrl"));
+    if (_movie && ![mediaURL isEqualToString:_movieURL]) {
+        [self stopMovie];
+        _position = 0;
+    }
 
     _typeBadge.text = [[TRDetailTypeName(TRStr(m, @"type")) uppercaseString] copy];
 
@@ -114,8 +122,24 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
     _stageImage.backgroundColor = [UIColor blackColor];
     [_stage addSubview:_stageImage];
     NSString *thumb = TRStr(m, @"thumb");
-    if (thumb.length == 0) thumb = @"/images/mixer.jpg";
+    if (thumb.length == 0) thumb = @"/images/mp3-thumbnail.jpg";
     [TriloraImageLoader loadURL:thumb into:_stageImage];
+
+    // Real video/audio playback through the system movie player (H.264 MP4, MP3, AAC).
+    if (mediaURL.length > 0) {
+        if (!_movie) {
+            _movie = [[MPMoviePlayerController alloc] initWithContentURL:[NSURL URLWithString:mediaURL]];
+            _movieURL = [mediaURL copy];
+            _movie.controlStyle = MPMovieControlStyleNone;
+            _movie.scalingMode = MPMovieScalingModeAspectFill;
+            _movie.shouldAutoplay = NO;
+            _movie.backgroundView.backgroundColor = [UIColor blackColor];
+            [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(movieFinished:) name:MPMoviePlayerPlaybackDidFinishNotification object:_movie];
+        }
+        _movie.view.frame = _stage.bounds;
+        _movie.view.hidden = NO;
+        [_stage insertSubview:_movie.view atIndex:0];
+    }
 
     _playButton = nil;
     _timelineRow = nil;
@@ -306,7 +330,7 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
         thumbView.contentMode = UIViewContentModeScaleAspectFill;
         thumbView.clipsToBounds = YES;
         NSString *st = TRStr(s, @"thumb");
-        if (st.length == 0) st = @"/images/mixer.jpg";
+        if (st.length == 0) st = @"/images/mp3-thumbnail.jpg";
         [TriloraImageLoader loadURL:st into:thumbView];
         [row addSubview:thumbView];
         UILabel *sTitle = TRLabel(TRString([s objectForKey:@"title"]), TRFont(12.0f, YES), TRRGB(242, 242, 242));
@@ -339,48 +363,97 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
 
 #pragma mark - Playback
 
+- (void)stopMovie {
+    [_timer invalidate];
+    _timer = nil;
+    _playing = NO;
+    if (_movie) {
+        [[NSNotificationCenter defaultCenter] removeObserver:self name:MPMoviePlayerPlaybackDidFinishNotification object:_movie];
+        [_movie stop];
+        [_movie.view removeFromSuperview];
+        _movie = nil;
+    }
+    _movieURL = nil;
+}
+
+- (void)movieFinished:(NSNotification *)note {
+    NSDictionary *info = [note userInfo];
+    NSNumber *reason = [info objectForKey:MPMoviePlayerPlaybackDidFinishReasonUserInfoKey];
+    [_timer invalidate];
+    _timer = nil;
+    _playing = NO;
+    if (reason && [reason integerValue] == MPMovieFinishReasonPlaybackError) {
+        _position = 0;
+        [self updateTimeline];
+        TRAlert(@"TRILORA", TR(@"This file uses a codec the phone cannot play, or the connection failed. Videos recorded in an old format must be uploaded again so TRILORA can convert them.", @"Fișierul folosește un codec pe care telefonul nu îl poate reda sau conexiunea a eșuat. Videoclipurile în format vechi trebuie încărcate din nou ca TRILORA să le convertească."));
+        return;
+    }
+    _position = 0;
+    if (_movie) {
+        _movie.currentPlaybackTime = 0.0;
+    }
+    [self updateTimeline];
+}
+
 - (void)updateTimeline {
     NSDictionary *m = [[TriloraStore shared] findMedia:_mediaId];
     NSInteger d = m ? TRInt(m, @"duration") : 0;
+    if (_movie && _movie.duration > 0.0) d = (NSInteger)_movie.duration;
     if (_currentLabel) _currentLabel.text = TRClock(_position);
     if (_totalLabel) _totalLabel.text = TRClock(d);
     if (_slider) _slider.value = d > 0 ? (float)_position / (float)d : 0.0f;
     if (_playButton) [_playButton setTitle:(_playing ? @"II" : @"▶") forState:UIControlStateNormal];
+    if (_stageImage) _stageImage.hidden = (_movie != nil && _playing);
 }
 
 - (void)togglePlay {
     NSDictionary *m = [[TriloraStore shared] findMedia:_mediaId];
-    NSInteger d = m ? TRInt(m, @"duration") : 0;
-    if (d <= 0) return;
+    if (!m) return;
+    NSString *url = TRResolveURL(TRStr(m, @"fileUrl"));
+    if (url.length == 0) {
+        TRAlert(@"TRILORA", TR(@"This post has no file to play yet.", @"Această postare nu are încă un fișier de redat."));
+        return;
+    }
+    if (!_movie) {
+        [self rebuild];
+    }
+    if (!_movie) return;
+    NSInteger d = _movie.duration > 0.0 ? (NSInteger)_movie.duration : (m ? TRInt(m, @"duration") : 0);
     if (_playing) {
         _playing = NO;
+        [_movie pause];
         [_timer invalidate];
         _timer = nil;
     } else {
-        if (_position >= d) _position = 0;
+        if (d > 0 && _position >= d) _position = 0;
+        if (_position >= 0) {
+            _movie.currentPlaybackTime = (NSTimeInterval)_position;
+        }
+        [_movie play];
         _playing = YES;
-        _timer = [NSTimer scheduledTimerWithTimeInterval:1.0 target:self selector:@selector(tick) userInfo:nil repeats:YES];
+        _timer = [NSTimer scheduledTimerWithTimeInterval:0.5 target:self selector:@selector(tick) userInfo:nil repeats:YES];
     }
     [self updateTimeline];
 }
 
 - (void)tick {
+    if (!_movie) return;
     NSDictionary *m = [[TriloraStore shared] findMedia:_mediaId];
-    NSInteger d = m ? TRInt(m, @"duration") : 0;
-    _position += 1;
-    if (_position >= d) {
-        _position = d;
-        _playing = NO;
-        [_timer invalidate];
-        _timer = nil;
-    }
+    NSInteger d = _movie.duration > 0.0 ? (NSInteger)_movie.duration : (m ? TRInt(m, @"duration") : 0);
+    NSTimeInterval cur = _movie.currentPlaybackTime;
+    if (cur >= 0.0) _position = (NSInteger)cur;
+    if (d > 0 && _position > d) _position = d;
     [self updateTimeline];
 }
 
 - (void)sliderChanged {
     NSDictionary *m = [[TriloraStore shared] findMedia:_mediaId];
     NSInteger d = m ? TRInt(m, @"duration") : 0;
+    if (_movie && _movie.duration > 0.0) d = (NSInteger)_movie.duration;
     if (d > 0) _position = (NSInteger)(_slider.value * (float)d);
+    if (_movie && _playing) {
+        _movie.currentPlaybackTime = (NSTimeInterval)_position;
+    }
     [self updateTimeline];
 }
 
@@ -467,9 +540,7 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
     if (!m) return;
     NSArray *similar = [[TriloraStore shared] similarMedia:m limit:6];
     if (sender.tag < 0 || (NSUInteger)sender.tag >= similar.count) return;
-    [_timer invalidate];
-    _timer = nil;
-    _playing = NO;
+    [self stopMovie];
     _position = 0;
     NSDictionary *next = [similar objectAtIndex:(NSUInteger)sender.tag];
     _mediaId = [TRStr(next, @"id") copy];
@@ -483,9 +554,7 @@ static CGFloat TRTextHeight(NSString *text, UIFont *font, CGFloat width) {
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
-    [_timer invalidate];
-    _timer = nil;
-    _playing = NO;
+    [self stopMovie];
 }
 
 - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
