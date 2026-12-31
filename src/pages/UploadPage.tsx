@@ -77,53 +77,149 @@ function loadMediaInfo(file: File, kind: 'video' | 'audio'): Promise<{ duration:
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const el = document.createElement(kind === 'video' ? 'video' : 'audio');
-    el.preload = 'metadata';
+    el.preload = 'auto';
     el.muted = true;
     (el as HTMLVideoElement).playsInline = true;
-    const done = (result: { duration: number; thumb: string }) => {
+    let settled = false;
+    let captureTimer = 0;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(captureTimer);
       URL.revokeObjectURL(url);
-      resolve(result);
+      fn();
     };
-    const fail = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('media'));
-    };
+    const fail = () => finish(() => reject(new Error('media')));
+    const timer = window.setTimeout(fail, 15000);
     el.onerror = fail;
-    el.onloadedmetadata = () => {
+    el.onloadeddata = () => {
       const duration = Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : 0;
       if (kind === 'audio') {
         // No custom cover: the server uses the default MP3 thumbnail.
-        done({ duration, thumb: '' });
+        finish(() => resolve({ duration, thumb: '' }));
         return;
       }
       const video = el as HTMLVideoElement;
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      if (!width || !height) {
+        // The browser read the container but cannot decode the video codec.
+        fail();
+        return;
+      }
       const pick = duration > 1 ? Math.min(duration - 0.2, Math.max(0.2, duration * (0.15 + Math.random() * 0.65))) : 0;
+      let captured = false;
       const capture = () => {
+        if (captured || settled) return;
+        captured = true;
         try {
-          const scale = Math.min(1, 640 / video.videoWidth);
+          const scale = Math.min(1, 640 / width);
           const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-          canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
           const ctx = canvas.getContext('2d');
           if (!ctx) {
-            done({ duration, thumb: '' });
+            finish(() => resolve({ duration, thumb: '' }));
             return;
           }
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          done({ duration, thumb: canvas.toDataURL('image/jpeg', 0.86) });
+          finish(() => resolve({ duration, thumb: canvas.toDataURL('image/jpeg', 0.86) }));
         } catch {
-          done({ duration, thumb: '' });
+          finish(() => resolve({ duration, thumb: '' }));
         }
       };
-      video.onseeked = capture;
+      video.onseeked = () => {
+        const withFrame = video as HTMLVideoElement & { requestVideoFrameCallback?: (callback: () => void) => number };
+        if (typeof withFrame.requestVideoFrameCallback === 'function') withFrame.requestVideoFrameCallback(() => capture());
+        else window.setTimeout(capture, 80);
+      };
+      captureTimer = window.setTimeout(capture, 5000);
       try {
         video.currentTime = pick;
       } catch {
-        done({ duration, thumb: '' });
+        finish(() => resolve({ duration, thumb: '' }));
       }
     };
     el.src = url;
   });
+}
+
+const FFMPEG_CORE_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+
+interface FfmpegProgress {
+  progress: number;
+  time: number;
+}
+
+interface FfmpegInstance {
+  load: (options: { coreURL: string; wasmURL: string }) => Promise<void>;
+  exec: (args: string[]) => Promise<number>;
+  writeFile: (path: string, data: Uint8Array) => Promise<boolean>;
+  readFile: (path: string) => Promise<Uint8Array | string>;
+  on: (event: 'progress' | 'log', callback: (data: FfmpegProgress) => void) => void;
+  terminate: () => void;
+}
+
+interface FfmpegGlobals {
+  FFmpegWASM?: { FFmpeg: new () => FfmpegInstance };
+  FFmpegUtil?: { toBlobURL: (url: string, mime: string) => Promise<string> };
+}
+
+function loadScriptOnce(src: string, globalName: keyof FfmpegGlobals): Promise<void> {
+  const globals = window as unknown as FfmpegGlobals;
+  if (globals[globalName]) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(src, document.baseURI).href;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('ffmpeg-load'));
+    document.head.appendChild(script);
+  });
+}
+
+// Older MP4 files (MPEG-4 Part 2 "mp4v", Xvid, HEVC) use codecs that web
+// browsers cannot play, so the player stays black. Convert those files to
+// H.264 MP4 in the browser before upload. ffmpeg.wasm loads only when needed.
+async function convertVideoToMp4(file: File, onProgress: (percent: number) => void): Promise<File> {
+  await loadScriptOnce('vendor/ffmpeg/ffmpeg.js', 'FFmpegWASM');
+  await loadScriptOnce('vendor/ffmpeg/util.js', 'FFmpegUtil');
+  const globals = window as unknown as FfmpegGlobals;
+  const FFmpeg = globals.FFmpegWASM?.FFmpeg;
+  const toBlobURL = globals.FFmpegUtil?.toBlobURL;
+  if (!FFmpeg || !toBlobURL) throw new Error('ffmpeg-load');
+  const ffmpeg = new FFmpeg();
+  ffmpeg.on('progress', (event) => {
+    const value = Number(event?.progress);
+    if (Number.isFinite(value)) onProgress(Math.max(0, Math.min(100, Math.round(value * 100))));
+  });
+  try {
+    const coreURL = await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.js`, 'text/javascript');
+    const wasmURL = await toBlobURL(`${FFMPEG_CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm');
+    await ffmpeg.load({ coreURL, wasmURL });
+    const inputName = 'input';
+    const outputName = 'output.mp4';
+    await ffmpeg.writeFile(inputName, new Uint8Array(await file.arrayBuffer()));
+    await ffmpeg.exec([
+      '-i', inputName,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k',
+      '-movflags', '+faststart',
+      outputName,
+    ]);
+    const output = await ffmpeg.readFile(outputName);
+    const bytes = typeof output === 'string' ? new TextEncoder().encode(output) : output;
+    if (!bytes.length) throw new Error('ffmpeg-empty');
+    const safeName = `${file.name.replace(/\.[^.]+$/, '') || 'video'}.mp4`;
+    return new File([bytes as unknown as BlobPart], safeName, { type: 'video/mp4' });
+  } finally {
+    try {
+      ffmpeg.terminate();
+    } catch {
+      // ignore cleanup errors
+    }
+  }
 }
 
 export function UploadPage() {
@@ -145,6 +241,7 @@ export function UploadPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [working, setWorking] = useState(false);
+  const [workingLabel, setWorkingLabel] = useState('');
 
   const categoryOptions = useMemo(() => {
     if (type === 'music') {
@@ -219,30 +316,43 @@ export function UploadPage() {
       return;
     }
     setWorking(true);
+    setWorkingLabel(tx('Reading your file…', 'Se citește fișierul…'));
     resetFile();
     try {
-      const data = await readDataUrl(picked);
-      setFile(picked);
-      setFileBase64(data);
-      setMimeType(mime);
-      setPreviewName(picked.name);
+      let currentFile = picked;
+      let currentMime = mime;
+      let info: { duration: number; thumb: string };
       if (type === 'video') {
-        const info = await loadMediaInfo(picked, 'video');
-        setDuration(info.duration);
-        setAutoThumb(info.thumb);
+        try {
+          info = await loadMediaInfo(currentFile, 'video');
+        } catch {
+          setWorkingLabel(tx('Converting this video so browsers can play it…', 'Se convertește videoclipul pentru a putea fi redat…'));
+          currentFile = await convertVideoToMp4(currentFile, (percent) => {
+            setWorkingLabel(tx(`Converting this video so browsers can play it… ${percent}%`, `Se convertește videoclipul pentru a putea fi redat… ${percent}%`));
+          });
+          currentMime = 'video/mp4';
+          info = await loadMediaInfo(currentFile, 'video');
+        }
       } else if (type === 'music') {
-        const info = await loadMediaInfo(picked, 'audio');
-        setDuration(info.duration);
-        setAutoThumb(info.thumb);
+        info = await loadMediaInfo(currentFile, 'audio');
       } else {
-        setDuration(0);
-        setAutoThumb(await loadImageFile(picked, 900, 900));
+        info = { duration: 0, thumb: await loadImageFile(currentFile, 900, 900) };
       }
-      if (!title.trim()) setTitle(picked.name.replace(/\.[^.]+$/, '').slice(0, 80));
+      const data = await readDataUrl(currentFile);
+      setFile(currentFile);
+      setFileBase64(data);
+      setMimeType(currentMime);
+      setPreviewName(currentFile.name);
+      setDuration(info.duration);
+      setAutoThumb(info.thumb);
+      if (!title.trim()) setTitle(currentFile.name.replace(/\.[^.]+$/, '').slice(0, 80));
     } catch {
-      setError(tx('The file could not be read. Try another file.', 'Fișierul nu a putut fi citit. Încearcă alt fișier.'));
+      setError(type === 'video'
+        ? tx('The video could not be read or converted. Try another MP4 or WebM file.', 'Videoclipul nu a putut fi citit sau convertit. Încearcă alt fișier MP4 sau WebM.')
+        : tx('The file could not be read. Try another file.', 'Fișierul nu a putut fi citit. Încearcă alt fișier.'));
       resetFile();
     }
+    setWorkingLabel('');
     setWorking(false);
   };
 
@@ -442,7 +552,7 @@ export function UploadPage() {
               <Icon name="upload" size={15} /> {busy ? tx('Uploading…', 'Se încarcă…') : t('upload.publish')}
             </button>
             <span className="upload-submit-note">
-              {working ? tx('Reading your file…', 'Se citește fișierul…') : tx('The real file is saved to TRILORA storage.', 'Fișierul real este salvat în stocarea TRILORA.')}
+              {working ? (workingLabel || tx('Reading your file…', 'Se citește fișierul…')) : tx('The real file is saved to TRILORA storage.', 'Fișierul real este salvat în stocarea TRILORA.')}
             </span>
           </div>
         </form>
