@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://trilora.example/tv" version="2.1.0" viewmodes="maximized">
+  <tizen:application id="tr1l0raTv.trilora" package="tr1l0raTv" required_version="2.3"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <icon src="images/icon_117x87.png"/>
+  <name>TRILORA</name>
+  <description>TRILORA TV: video, muzica si imagini de pe serverul TRILORA. Aceeasi interfata ca pe Samsung Orsay 2013 si Android TV.</description>
+  <author>
+    <name>TRILORA</name>
+    <email>trilora</email>
+    <link>https://ianrex933464.github.io/trilora-social/</link>
+    <organization>TRILORA</organization>
+  </author>
+  <license>MIT</license>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+  <access origin="*" subdomains="true"/>
+  <tizen:profile name="tv-samsung"/>
+</widget>
