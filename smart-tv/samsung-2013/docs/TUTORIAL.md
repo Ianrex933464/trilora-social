@@ -17,7 +17,7 @@ and images.
 - A USB flash drive: **FAT32**, 32 GB or smaller (2–8 GB is best).
 - A computer with a USB port (Windows, macOS or Linux).
 - The file `TRILORA_USB.zip`. Download it here:
-  https://gsgtjmlaaegvapowklgz.supabase.co/storage/v1/object/public/trilora-downloads/smart-tv/TRILORA_USB.zip
+  https://ianrex933464.github.io/trilora-social/downloads/TRILORA_USB.zip
 - A working internet connection on the TV.
 - The TV remote control.
 
@@ -110,7 +110,7 @@ sudo mkfs.vfat -F 32 -n TRILORA /dev/sdb1
 │   └── images/
 ├── START_HERE.txt
 ├── README.md
-├── TRILORA_1.1.0.zip     <- backup only
+├── TRILORA_2.1.0.zip     <- backup only
 └── docs/
     ├── TUTORIAL.md
     ├── USB_INSTALL.md
@@ -127,7 +127,7 @@ Check these points:
 - `config.xml` and `index.html` are **directly inside** `TRILORA`. They are
   **not** inside another subfolder.
 - Do not rename the files inside `TRILORA`.
-- `TRILORA_1.1.0.zip` is only a backup. The TV does not use it. Leave it on
+- `TRILORA_2.1.0.zip` is only a backup. The TV does not use it. Leave it on
   the drive or delete it; the app still works.
 - If extraction made a folder like `TRILORA_USB/TRILORA/…`, move `TRILORA`
   and the other files up to the USB root.
