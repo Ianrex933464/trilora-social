@@ -63,6 +63,11 @@ jobs:
           TRILORA_KEYSTORE_PASS: trilora-dev-pass
         run: bash apps/android/build.sh
 
+      - name: Install ffmpeg for the TV icons
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
       - name: Build Smart TV packages
         env:
           VERSION_NAME: 1.1.0
