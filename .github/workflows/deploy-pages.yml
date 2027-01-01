@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -78,6 +78,18 @@ jobs:
           cp smart-tv/tizen/dist/TRILORA_TIZEN_USB.zip public/downloads/TRILORA_TIZEN_USB.zip
           cp smart-tv/tizen/dist/TRILORA-Tizen-2.1.0.wgt public/downloads/TRILORA-Tizen-2.1.0.wgt
           cp dist/androidtv/trilora-androidtv-1.1.0.apk public/downloads/trilora-androidtv-1.1.0.apk
+
+      - name: Update Smart TV package info on the downloads page
+        run: |
+          set -euo pipefail
+          python3 scripts/patch-tv-info.py
+          if ! git diff --quiet -- src/pages/InfoPages.tsx; then
+            git config user.name "TRILORA Build"
+            git config user.email "actions@users.noreply.github.com"
+            git add src/pages/InfoPages.tsx
+            git commit -m "Show Smart TV packages 2.1.0 / 1.1.0 on the downloads page"
+            git push origin HEAD:main
+          fi
 
       - name: Build website
         run: npm run build
