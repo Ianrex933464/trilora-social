@@ -35,7 +35,7 @@ printf "window.TRILORA_PLATFORM = 'tizen';\n" > "$OUT/js/platform.js"
 if command -v ffmpeg >/dev/null 2>&1; then
   ffmpeg -y -loglevel error -i "$SRC/images/logo.png" -vf "scale=117:87:force_original_aspect_ratio=decrease,pad=117:87:(ow-iw)/2:(oh-ih)/2:color=0x0b2b40" images/icon_117x87.png || true
 fi
-[ -f images/icon_117x87.png ] && cp images/icon_117x87.png "$OUT/images/icon_117x87.png"
+if [ -f images/icon_117x87.png ]; then cp images/icon_117x87.png "$OUT/images/icon_117x87.png"; fi
 
 # Tizen package: config.xml and index.html at the zip root.
 rm -f "dist/TRILORA-Tizen-$VERSION.wgt"
