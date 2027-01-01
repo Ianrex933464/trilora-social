@@ -232,8 +232,8 @@ const FAQ: FaqSection[] = [
       {
         q: { en: 'How do I install TRILORA on a Smart TV (Samsung Orsay, Samsung Tizen, Android TV)?', ro: 'Cum instalez TRILORA pe un Smart TV (Samsung Orsay, Samsung Tizen, Android TV)?' },
         a: {
-          en: 'Open the DOWNLOADS tab and use the TRILORA for Smart TV box. It has three packages with the same interface: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extract it to the root of a FAT32 USB stick and open TRILORA from Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 and newer): TRILORA_TIZEN_USB.zip or TRILORA-Tizen-2.0.0.wgt. Copy the USB package to a FAT32 stick, turn on Developer Mode on the TV (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → reboot) and open TRILORA from Apps. Samsung does not officially install .wgt files from USB: many 2015–2019 models load the userwidget folder, newer models may refuse it. The .wgt is unsigned; sign it in Tizen Studio Certificate Manager to install it with Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.0.0.apk, install it with Send Files to TV or adb install. The USB stick is only for the app; videos, music, images and the profile song come from the TRILORA server. None of the TV packages has been run on TV hardware in the build environment.',
-          ro: 'Deschide tabul DESCĂRCĂRI și folosește caseta TRILORA pentru Smart TV. Are trei pachete cu aceeași interfață: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extrage-l în rădăcina unui stick USB FAT32 și deschide TRILORA din Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 și mai noi): TRILORA_TIZEN_USB.zip sau TRILORA-Tizen-2.0.0.wgt. Copiază pachetul USB pe un stick FAT32, pornește Developer Mode pe televizor (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → repornește) și deschide TRILORA din Apps. Samsung nu instalează oficial fișiere .wgt de pe USB: multe modele din 2015–2019 încarcă folderul userwidget, modelele mai noi îl pot refuza. Fișierul .wgt nu este semnat; semnează-l în Tizen Studio Certificate Manager ca să îl instalezi prin Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.0.0.apk, instalează-l cu Send Files to TV sau adb install. Stickul USB este doar pentru aplicație; videoclipurile, muzica, imaginile și melodia de profil vin de pe serverul TRILORA. Niciun pachet TV nu a fost rulat pe un televizor real în mediul de compilare.',
+          en: 'Open the DOWNLOADS tab and use the TRILORA for Smart TV box. It has three packages with the same interface: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extract it to the root of a FAT32 USB stick and open TRILORA from Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 and newer): TRILORA_TIZEN_USB.zip or TRILORA-Tizen-2.1.0.wgt. Copy the USB package to a FAT32 stick, turn on Developer Mode on the TV (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → reboot) and open TRILORA from Apps. Samsung does not officially install .wgt files from USB: many 2015–2019 models load the userwidget folder, newer models may refuse it. The .wgt is unsigned; sign it in Tizen Studio Certificate Manager to install it with Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.1.0.apk, install it with Send Files to TV or adb install. The USB stick is only for the app; videos, music, images and the profile song come from the TRILORA server. None of the TV packages has been run on TV hardware in the build environment.',
+          ro: 'Deschide tabul DESCĂRCĂRI și folosește caseta TRILORA pentru Smart TV. Are trei pachete cu aceeași interfață: (1) Samsung Orsay 2013 F-series: TRILORA_USB.zip, extrage-l în rădăcina unui stick USB FAT32 și deschide TRILORA din Smart Hub → Apps → More Apps. (2) Samsung Tizen (2015 și mai noi): TRILORA_TIZEN_USB.zip sau TRILORA-Tizen-2.1.0.wgt. Copiază pachetul USB pe un stick FAT32, pornește Developer Mode pe televizor (Smart Hub → Apps → 1 2 3 4 5 → Developer Mode On → repornește) și deschide TRILORA din Apps. Samsung nu instalează oficial fișiere .wgt de pe USB: multe modele din 2015–2019 încarcă folderul userwidget, modelele mai noi îl pot refuza. Fișierul .wgt nu este semnat; semnează-l în Tizen Studio Certificate Manager ca să îl instalezi prin Tizen Studio. (3) Android TV 5.0+: trilora-androidtv-1.1.0.apk, instalează-l cu Send Files to TV sau adb install. Stickul USB este doar pentru aplicație; videoclipurile, muzica, imaginile și melodia de profil vin de pe serverul TRILORA. Niciun pachet TV nu a fost rulat pe un televizor real în mediul de compilare.',
         },
       },
       {
@@ -743,51 +743,51 @@ function WindowsCard({ entry, locale }: { entry: ReleaseEntry | null; locale: Lo
 export // TRILORA TV packages. One shared TV app (HTML/CSS/ES5) is packaged for
 // three platforms. Keep versions, sizes and hashes in sync with:
 //   smart-tv/samsung-2013/dist/TRILORA_USB.zip       -> public/downloads/TRILORA_USB.zip
-//   smart-tv/tizen/dist/TRILORA-Tizen-2.0.0.wgt       -> public/downloads/
+//   smart-tv/tizen/dist/TRILORA-Tizen-2.1.0.wgt       -> public/downloads/
 //   smart-tv/tizen/dist/TRILORA_TIZEN_USB.zip         -> public/downloads/
-//   dist/androidtv/trilora-androidtv-1.0.0.apk        -> public/downloads/
+//   dist/androidtv/trilora-androidtv-1.1.0.apk        -> public/downloads/
 const TV_PACKAGES = {
   orsay: {
-    version: '2.0.0',
-    releasedAt: '2026-12-27',
+    version: '2.1.0',
+    releasedAt: '2027-01-01',
     files: [
       {
         fileName: 'TRILORA_USB.zip',
-        sizeBytes: 276757,
-        sha256: 'f89fb31813dc463377ac971705b11dd5000367b7a6eaa8ca82388c93d50d0d8f',
+        sizeBytes: 0,
+        sha256: '',
         href: 'downloads/TRILORA_USB.zip',
       },
     ],
     guide: 'https://github.com/Ianrex933464/trilora-social/blob/main/smart-tv/samsung-2013/docs/TUTORIAL.md',
   },
   tizen: {
-    version: '2.0.0',
-    releasedAt: '2026-12-27',
+    version: '2.1.0',
+    releasedAt: '2027-01-01',
     files: [
       {
         fileName: 'TRILORA_TIZEN_USB.zip',
-        sizeBytes: 234026,
-        sha256: '14d0ce44c0b2dff292ecc8d21c2f2a0d4be206298b62904eede6f12991374402',
+        sizeBytes: 0,
+        sha256: '',
         href: 'downloads/TRILORA_TIZEN_USB.zip',
       },
       {
-        fileName: 'TRILORA-Tizen-2.0.0.wgt',
-        sizeBytes: 113654,
-        sha256: '49050259ff53cbeefdf5a5626ab0f9cd3694b35948929510f96fcc5d34be2133',
-        href: 'downloads/TRILORA-Tizen-2.0.0.wgt',
+        fileName: 'TRILORA-Tizen-2.1.0.wgt',
+        sizeBytes: 0,
+        sha256: '',
+        href: 'downloads/TRILORA-Tizen-2.1.0.wgt',
       },
     ],
     guide: 'tizen-usb-tutorial.html',
   },
   androidTv: {
-    version: '1.0.0',
-    releasedAt: '2026-12-27',
+    version: '1.1.0',
+    releasedAt: '2027-01-01',
     files: [
       {
-        fileName: 'trilora-androidtv-1.0.0.apk',
-        sizeBytes: 157147,
-        sha256: '4f2110669b56be7e79470da7b5bb3884332b836ec936d13f91d61f68b79507a8',
-        href: 'downloads/trilora-androidtv-1.0.0.apk',
+        fileName: 'trilora-androidtv-1.1.0.apk',
+        sizeBytes: 0,
+        sha256: '',
+        href: 'downloads/trilora-androidtv-1.1.0.apk',
       },
     ],
   },
@@ -828,8 +828,8 @@ function TvPlatformBlock({
                 ? (locale === 'en' ? 'Download package' : 'Descarcă pachetul')
                 : (locale === 'en' ? 'Download WGT' : 'Descarcă WGT')}
             </a>
-            <span>{file.fileName} · {formatBytes(file.sizeBytes, locale)}</span>
-            <code className="release-hash">{file.sha256}</code>
+            <span>{file.fileName}{file.sizeBytes > 0 ? ` · ${formatBytes(file.sizeBytes, locale)}` : ''}</span>
+            {file.sha256 && <code className="release-hash">{file.sha256}</code>}
           </div>
         ))}
       </div>
@@ -886,6 +886,7 @@ function SmartTvCard({ locale }: { locale: Locale }) {
         notes={[
           en ? 'USB loading is not an official Samsung install path; some firmware versions may not show the app. No root or firmware change is used.' : 'Încărcarea de pe USB nu este o metodă oficială Samsung; unele versiuni de firmware pot să nu afișeze aplicația. Nu se folosește root sau modificarea firmware-ului.',
           en ? 'Version 2.0.0 adds Profil (sign in, profile song, members), the comments panel (DOWN in the player, ENTER in the image viewer) and the same interface as Tizen and Android TV.' : 'Versiunea 2.0.0 adaugă Profil (intrare în cont, melodia profilului, membri), panoul de comentarii (JOS în player, ENTER în vizualizatorul de imagini) și aceeași interfață ca Tizen și Android TV.',
+          en ? 'Version 2.1.0: the TV video player plays the new TRILORA H.264/AAC videos and shows a clear message for old codecs. The USB package was rebuilt and published.' : 'Versiunea 2.1.0: playerul video al televizorului redă noile videoclipuri TRILORA H.264/AAC și afișează un mesaj clar pentru codecuri vechi. Pachetul USB a fost recompilat și publicat.',
           <a key="guide" href={TV_PACKAGES.orsay.guide} target="_blank" rel="noreferrer">{en ? 'Open the Orsay USB tutorial (pictures)' : 'Deschide tutorialul USB Orsay (cu poze)'}</a>,
         ]}
       />
@@ -902,18 +903,19 @@ function SmartTvCard({ locale }: { locale: Locale }) {
               'On the TV: Smart Hub → Apps → press 1 2 3 4 5 → Developer Mode = On → reboot the TV. Keep Developer Mode on.',
               'Insert the USB stick, open Apps / My Apps, wait 10–30 seconds, select TRILORA and press Enter.',
               'If TRILORA does not appear: check the folder structure and FAT32 format, reboot the TV with the stick inserted, try another USB port.',
-              'If your TV does not load the USB folder, sign the WGT in Tizen Studio (Certificate Manager) and run: tizen install -n TRILORA-Tizen-2.0.0.wgt -t <TV-name> with the TV in Developer Mode.',
+              'If your TV does not load the USB folder, sign the WGT in Tizen Studio (Certificate Manager) and run: tizen install -n TRILORA-Tizen-2.1.0.wgt -t <TV-name> with the TV in Developer Mode.',
             ]
           : [
               'Formatează un stick USB ca FAT32 și extrage tot conținutul arhivei TRILORA_TIZEN_USB.zip în rădăcina stickului. În rădăcină trebuie să fie userwidget/TRILORA/index.html, TRILORA.wgt, docs și START_HERE.txt — nu într-un folder în plus.',
               'Pe televizor: Smart Hub → Apps → apasă 1 2 3 4 5 → Developer Mode = On → repornește televizorul. Lasă Developer Mode pornit.',
               'Introdu stickul USB, deschide Apps / My Apps, așteaptă 10–30 de secunde, alege TRILORA și apasă Enter.',
               'Dacă TRILORA nu apare: verifică structura folderelor și formatul FAT32, repornește televizorul cu stickul introdus, încearcă alt port USB.',
-              'Dacă televizorul nu încarcă folderul de pe USB, semnează WGT în Tizen Studio (Certificate Manager) și rulează: tizen install -n TRILORA-Tizen-2.0.0.wgt -t <nume-TV> cu televizorul în Developer Mode.',
+              'Dacă televizorul nu încarcă folderul de pe USB, semnează WGT în Tizen Studio (Certificate Manager) și rulează: tizen install -n TRILORA-Tizen-2.1.0.wgt -t <nume-TV> cu televizorul în Developer Mode.',
             ]}
         notes={[
           en ? 'Samsung does not officially allow installing a .wgt from USB. The userwidget folder loads on many 2015–2019 Tizen TVs in Developer Mode, not on every model or firmware.' : 'Samsung nu permite oficial instalarea unui .wgt de pe USB. Folderul userwidget se încarcă pe multe televizoare Tizen din 2015–2019 în Developer Mode, nu pe orice model sau firmware.',
           en ? 'The WGT in this box is not signed (no Tizen certificate exists in this build). Tizen TVs require a Tizen/Samsung signature; Tizen Studio signs it.' : 'Fișierul WGT din această casetă nu este semnat (nu există certificat Tizen în această compilare). Televizoarele Tizen cer o semnătură Tizen/Samsung; Tizen Studio îl semnează.',
+          en ? 'Version 2.1.0: the TV video player plays the new TRILORA H.264/AAC videos and shows a clear message for old codecs. The packages were rebuilt and published.' : 'Versiunea 2.1.0: playerul video al televizorului redă noile videoclipuri TRILORA H.264/AAC și afișează un mesaj clar pentru codecuri vechi. Pachetele au fost recompilate și publicate.',
           en ? 'Some 2020+ Tizen TVs block developer sideloading. There you can open the TRILORA website with TizenBrew or Media Station X from the Samsung store.' : 'Unele televizoare Tizen din 2020+ blochează instalarea din developer mode. Acolo poți deschide site-ul TRILORA cu TizenBrew sau Media Station X din magazinul Samsung.',
           en ? 'Not tested on a real Tizen TV (no TV, emulator or Tizen Studio was available here).' : 'Netestat pe un televizor Tizen real (nu a fost disponibil niciun TV, emulator sau Tizen Studio aici).',
           <a key="guide" href={TV_PACKAGES.tizen.guide}>{en ? 'Open the Tizen USB tutorial (step by step)' : 'Deschide tutorialul USB Tizen (pas cu pas)'}</a>,
@@ -928,17 +930,18 @@ function SmartTvCard({ locale }: { locale: Locale }) {
         files={TV_PACKAGES.androidTv.files}
         steps={en
           ? [
-              'Copy trilora-androidtv-1.0.0.apk to the TV (Send Files to TV, Downloader) or run adb install trilora-androidtv-1.0.0.apk.',
+              'Copy trilora-androidtv-1.1.0.apk to the TV (Send Files to TV, Downloader) or run adb install trilora-androidtv-1.1.0.apk.',
               'Allow installation from unknown sources if Android TV asks.',
               'Open TRILORA from the Android TV home screen. Use the remote arrows, OK/Enter and Back.',
             ]
           : [
-              'Copiază trilora-androidtv-1.0.0.apk pe televizor (Send Files to TV, Downloader) sau rulează adb install trilora-androidtv-1.0.0.apk.',
+              'Copiază trilora-androidtv-1.1.0.apk pe televizor (Send Files to TV, Downloader) sau rulează adb install trilora-androidtv-1.1.0.apk.',
               'Permite instalarea din surse necunoscute dacă Android TV întreabă.',
               'Deschide TRILORA din ecranul principal Android TV. Folosește săgețile telecomenzii, OK/Enter și Back.',
             ]}
         notes={[
           en ? 'The APK uses the same HTML/CSS/JS files as the Tizen and Orsay packages inside an Android WebView, so the interface is 1:1.' : 'APK-ul folosește aceleași fișiere HTML/CSS/JS ca pachetele Tizen și Orsay într-un WebView Android, deci interfața este 1:1.',
+          en ? 'Version 1.1.0: the TV video player plays the new TRILORA H.264/AAC videos and shows a clear message for old codecs. The APK was rebuilt and published.' : 'Versiunea 1.1.0: playerul video al televizorului redă noile videoclipuri TRILORA H.264/AAC și afișează un mesaj clar pentru codecuri vechi. APK-ul a fost recompilat și publicat.',
           en ? 'Signed with a development key. Sideloading works without an APK store; Google Play is not used. Not tested on a real Android TV device or emulator.' : 'Semnat cu o cheie de dezvoltare. Instalarea directă funcționează fără magazin de aplicații; Google Play nu este folosit. Netestat pe un dispozitiv Android TV real sau emulator.',
         ]}
       />
