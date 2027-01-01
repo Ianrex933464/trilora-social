@@ -3,7 +3,8 @@
 # The TV UI is the exact same HTML/CSS/JS app as the Samsung Orsay 2013 and
 # Tizen editions (copied from smart-tv/samsung-2013 into assets/tv).
 #
-# Needs: JDK 8+ (17 works), Android SDK platform android-34, build-tools 34.0.0.
+# Needs: JDK 8+ (17 works), Android SDK platform android-34, build-tools 34.0.0,
+# and ffmpeg (to generate the TV banner and launcher icon).
 # Usage: ANDROID_SDK_ROOT=/path/to/sdk JAVA_HOME=/path/to/jdk ./build.sh
 set -euo pipefail
 
@@ -41,6 +42,7 @@ cp "$SHARED"/images/* "$TV/images/"
 printf "window.TRILORA_PLATFORM = 'androidtv';\n" > "$TV/js/platform.js"
 
 # Android TV banner (320x180) and launcher icon (256x256).
+mkdir -p "$ROOT/res/drawable"
 if command -v ffmpeg >/dev/null 2>&1; then
   ffmpeg -y -loglevel error -f lavfi -i "color=c=0x0b2b40:s=320x180" -i "$SHARED/images/logo.png" \
     -filter_complex "[1:v]scale=290:150:force_original_aspect_ratio=decrease[l];[0:v][l]overlay=(W-w)/2:(H-h)/2" \
@@ -48,6 +50,10 @@ if command -v ffmpeg >/dev/null 2>&1; then
   ffmpeg -y -loglevel error -f lavfi -i "color=c=0x0b2b40:s=256x256" -i "$SHARED/images/logo.png" \
     -filter_complex "[1:v]scale=236:236:force_original_aspect_ratio=decrease[l];[0:v][l]overlay=(W-w)/2:(H-h)/2" \
     -frames:v 1 "$ROOT/res/drawable/ic_launcher.png"
+fi
+if [ ! -f "$ROOT/res/drawable/app_banner.png" ] || [ ! -f "$ROOT/res/drawable/ic_launcher.png" ]; then
+  echo "ffmpeg is required to generate the Android TV banner and icon." >&2
+  exit 1
 fi
 
 BUILD="$ROOT/build"
