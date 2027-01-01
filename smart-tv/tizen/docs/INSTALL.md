@@ -1,5 +1,8 @@
 # Install TRILORA on Samsung Tizen Smart TVs
 
+**Step-by-step USB tutorial:** [`TUTORIAL_USB.md`](TUTORIAL_USB.md) — also online at
+<https://ianrex933464.github.io/trilora-social/tizen-usb-tutorial.html>.
+
 TRILORA Tizen is the **same app and the same interface** as the TRILORA Orsay
 2013 edition: Video, Muzică, Imagini, Profil (account + profile song) and Caută.
 Tizen TVs use a modern WebKit browser, so the app runs without the 2013
@@ -53,7 +56,7 @@ If the USB folder is not picked up, use Path B.
 
    ```bash
    sdb connect <TV-IP>:26101
-   tizen install -n TRILORA-Tizen-2.0.0.wgt -t <device-name>
+   tizen install -n TRILORA-Tizen-2.1.0.wgt -t <device-name>
    ```
 
 5. Start **TRILORA** from the TV app list.

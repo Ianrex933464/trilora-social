@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """Update the Smart TV package entries on the downloads page (versions 2.1.0 / 1.1.0)."""
 import pathlib
-import sys
 
 path = pathlib.Path("src/pages/InfoPages.tsx")
 s = path.read_text(encoding="utf-8")
-if "fileName: 'trilora-androidtv-1.1.0.apk'" in s and "TRILORA-Tizen-2.1.0.wgt" in s:
-    print("InfoPages already updated.")
-    sys.exit(0)
-
 start = s.index("const TV_PACKAGES = {")
 end = s.index("type TvFile =")
 new_tv = """const TV_PACKAGES = {
@@ -70,6 +65,7 @@ if old_render in s:
 
 s = s.replace("TRILORA-Tizen-2.0.0.wgt", "TRILORA-Tizen-2.1.0.wgt")
 s = s.replace("trilora-androidtv-1.0.0.apk", "trilora-androidtv-1.1.0.apk")
+s = s.replace("https://trilora-9sdjez.freebuff.site/tizen-usb-tutorial.html", "https://ianrex933464.github.io/trilora-social/tizen-usb-tutorial.html")
 
 additions = [
     (

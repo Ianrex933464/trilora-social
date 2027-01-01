@@ -83,6 +83,9 @@ jobs:
           cp smart-tv/tizen/dist/TRILORA_TIZEN_USB.zip public/downloads/TRILORA_TIZEN_USB.zip
           cp smart-tv/tizen/dist/TRILORA-Tizen-2.1.0.wgt public/downloads/TRILORA-Tizen-2.1.0.wgt
           cp dist/androidtv/trilora-androidtv-1.1.0.apk public/downloads/trilora-androidtv-1.1.0.apk
+          # Keep old file names as aliases for old guides and cached pages.
+          cp public/downloads/TRILORA-Tizen-2.1.0.wgt public/downloads/TRILORA-Tizen-2.0.0.wgt
+          cp public/downloads/trilora-androidtv-1.1.0.apk public/downloads/trilora-androidtv-1.0.0.apk
 
       - name: Update Smart TV package info on the downloads page
         run: |
@@ -120,6 +123,9 @@ jobs:
           test -f dist/web/downloads/TRILORA_TIZEN_USB.zip
           test -f dist/web/downloads/TRILORA-Tizen-2.1.0.wgt
           test -f dist/web/downloads/trilora-androidtv-1.1.0.apk
+          test -f dist/web/downloads/TRILORA-Tizen-2.0.0.wgt
+          test -f dist/web/downloads/trilora-androidtv-1.0.0.apk
+          test -f dist/web/tizen-usb-tutorial.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

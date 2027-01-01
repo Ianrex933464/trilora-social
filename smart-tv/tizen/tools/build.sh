@@ -57,7 +57,7 @@ Android TV app.
 
 IMPORTANT: Samsung does not allow installing a .wgt file from USB on every
 Tizen TV. Read the step-by-step tutorial: docs/TUTORIAL_USB.md
-(or online: https://trilora-9sdjez.freebuff.site/tizen-usb-tutorial.html).
+(or online: https://ianrex933464.github.io/trilora-social/tizen-usb-tutorial.html).
 Two ways:
 
 A) USB package + Developer Mode (many 2015-2019 Tizen TVs)
