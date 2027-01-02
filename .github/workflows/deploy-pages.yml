@@ -24,6 +24,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Unpack Smart TV app source (Orsay 2.1.0)
+        run: |
+          set -euo pipefail
+          PARTS_DIR=smart-tv/samsung-2013/source/orsay-2.1.0
+          if [ -d "$PARTS_DIR" ]; then
+            cat "$PARTS_DIR"/p_*.txt | tr -d '\r\n' | base64 -d | tar -xzf -
+            rm -rf "$PARTS_DIR"
+          fi
+          grep -q "VERSION: '2.1.0'" smart-tv/samsung-2013/js/config.js
+          test -f smart-tv/samsung-2013/js/platform.js
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -98,6 +109,9 @@ jobs:
             git commit -m "Show Smart TV packages 2.1.0 / 1.1.0 on the downloads page"
             git push origin HEAD:main
           fi
+
+      - name: Apply profile photo auto-save fix
+        run: git apply --whitespace=nowarn scripts/pfp-autosave.patch
 
       - name: Build website
         run: npm run build
