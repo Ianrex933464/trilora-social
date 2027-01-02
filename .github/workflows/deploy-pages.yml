@@ -111,7 +111,10 @@ jobs:
           fi
 
       - name: Apply profile photo auto-save fix
-        run: git apply --whitespace=nowarn scripts/pfp-autosave.patch
+        run: |
+          set -euo pipefail
+          base64 -d scripts/pfp-autosave.patch.gz.b64 | gunzip > /tmp/pfp-autosave.patch
+          git apply --whitespace=nowarn /tmp/pfp-autosave.patch
 
       - name: Build website
         run: npm run build
